@@ -311,3 +311,27 @@ def test_descartar_un_borrador(client, db, buzon, admin_a):
     ).json()
     assert [d["id"] for d in descartados] == [borrador["id"]]
     assert db.scalar(select(func.count()).select_from(Gasto)) == 0
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"server": "imap.otro.ec"},
+        {"port": 143},
+        {"security": "ninguna"},
+        {"username": "otro@empresa.ec"},
+    ],
+)
+def test_la_clave_guardada_no_se_usa_con_otro_destino(client, db, admin_a, empresas, cambio):
+    a, _ = empresas
+    cabeceras = con_token(admin_a)
+    client.put("/api/company/email-inbox", json=CONFIG, headers=cabeceras)
+    datos = {k: v for k, v in CONFIG.items() if k != "password"} | cambio
+    LectorFalso.error, LectorFalso.llamadas = None, []
+
+    probar = client.post("/api/company/email-inbox/test", json=datos, headers=cabeceras)
+    guardar = client.put("/api/company/email-inbox", json=datos, headers=cabeceras)
+
+    assert (probar.status_code, guardar.status_code) == (422, 422)
+    assert LectorFalso.llamadas == []  # la clave guardada no salió hacia el destino nuevo
+    assert db.get(BuzonCorreo, a).servidor == CONFIG["server"]

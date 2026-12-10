@@ -51,6 +51,20 @@ def _a_buzon(buzon: BuzonCorreo) -> EmailInbox:
     )
 
 
+def _exigir_clave_si_cambia_el_destino(buzon: BuzonCorreo, datos: EmailInboxUpdate) -> None:
+    """La clave guardada solo se usa con el mismo destino: si no, bastaría con apuntar a otro
+    servidor (o quitar el cifrado) para recibirla, aunque la API nunca la devuelva."""
+    if datos.password:
+        return
+    guardado = (buzon.servidor, buzon.puerto, buzon.seguridad, buzon.usuario)
+    if guardado != (datos.server, datos.port, datos.security, datos.username):
+        raise UnprocessableError(
+            "Vuelve a escribir la clave del correo: cambiaste los datos de conexión.",
+            code="VALIDATION_ERROR",
+            details=[{"field": "password", "message": "Obligatoria al cambiar la conexión."}],
+        )
+
+
 class BuzonCorreoService:
     def __init__(self, db: Session, empresa_id: int, *, crear_lector=None):
         self.db = db
@@ -81,6 +95,8 @@ class BuzonCorreoService:
                 )
             buzon = BuzonCorreo(id_empresa=self.empresa_id, clave_cifrada="")
             self.db.add(buzon)
+        else:
+            _exigir_clave_si_cambia_el_destino(buzon, datos)
         cambia_cuenta = (buzon.servidor, buzon.usuario, buzon.carpeta) != (
             datos.server,
             datos.username,
@@ -120,6 +136,8 @@ class BuzonCorreoService:
         else:
             if not datos.password and buzon is None:
                 raise UnprocessableError("Escribe la clave del correo.", code="VALIDATION_ERROR")
+            if buzon is not None:
+                _exigir_clave_si_cambia_el_destino(buzon, datos)
             servidor, puerto, seguridad = datos.server, datos.port, datos.security
             usuario, carpeta = datos.username, datos.folder
             clave = datos.password or self._clave_guardada(buzon)

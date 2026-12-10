@@ -39,7 +39,7 @@
       </app-form-field>
       <app-form-field
         label="Clave"
-        [hint]="inbox() ? 'Déjala vacía para conservar la guardada.' : 'Muchos proveedores exigen una clave de aplicación.'"
+        [hint]="inbox() ? 'Déjala vacía para conservar la guardada. Si cambias servidor, puerto, seguridad o usuario, escríbela de nuevo.' : 'Muchos proveedores exigen una clave de aplicación.'"
       >
         <input type="password" formControlName="password" autocomplete="new-password" />
       </app-form-field>

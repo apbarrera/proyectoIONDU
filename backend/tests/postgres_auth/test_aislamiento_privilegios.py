@@ -344,6 +344,7 @@ def test_la_migracion_baja_y_sube_sin_alterar_el_resto(cluster):
                 ("buzon_correo", "buzon_correo_app_tenant", "{iondu_app}"),
                 ("buzon_correo", "buzon_correo_worker_select", "{iondu_worker}"),
                 ("buzon_correo", "buzon_correo_worker_update", "{iondu_worker}"),
+                ("empresa", "empresa_worker_correo_select", "{iondu_worker}"),
                 ("rol", "rol_funciones_select", "{iondu_funciones}"),
                 ("usuario_empresa", "usuario_empresa_funciones_select", "{iondu_funciones}"),
             ]

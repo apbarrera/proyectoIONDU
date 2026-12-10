@@ -29,6 +29,17 @@ export interface AiExpenseProposal {
   providerName: string | null;
   paymentMethod: string;
   date: string | null;
+  /** Entrada al inventario que se guarda junto con el gasto. */
+  purchase?: AiPurchase | null;
+}
+
+export interface AiPurchase {
+  productId: number;
+  productName: string;
+  quantity: number;
+  unit: string;
+  currentStock: number;
+  resultingStock: number;
 }
 
 /** Movimiento de inventario que propone el agente. En un ajuste, `quantity` es el stock contado. */

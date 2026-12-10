@@ -75,6 +75,37 @@ describe('ProposalCard', () => {
     http.expectOne({ method: 'POST', url: '/api/ai/actions/12/cancel' }).flush(null);
   });
 
+  it('en una compra corrige la cantidad que entra al inventario', () => {
+    fixture.componentRef.setInput('interaction', {
+      ...INTERACTION,
+      id: 32,
+      proposal: {
+        ...INTERACTION.proposal!,
+        id: 32,
+        expense: {
+          ...INTERACTION.proposal!.expense!,
+          purchase: {
+            productId: 3,
+            productName: 'Frasco',
+            quantity: 5,
+            unit: 'UNIDAD',
+            currentStock: 3,
+            resultingStock: 8,
+          },
+        },
+      },
+    });
+    component.startEdit();
+    http.expectOne('/api/expense-categories').flush([{ id: 4, name: 'Empaque', description: null, predefined: true }]);
+    component.editedQuantity.set(4);
+
+    component.confirm();
+
+    const request = http.expectOne('/api/ai/actions/32/confirm');
+    expect(request.request.body).toEqual({ quantity: 4 });
+    request.flush({ actionId: 32, status: 'corregido', expenseId: 7 });
+  });
+
   it('en inventario corrige la cantidad', () => {
     fixture.componentRef.setInput('interaction', {
       ...INTERACTION,

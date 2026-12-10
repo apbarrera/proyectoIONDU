@@ -12,7 +12,6 @@
 | RF-4.5 Alta de inventario con IA | P0 | A medias | El agente solo mueve stock de productos que ya existen: no crea productos. |
 | RF-6.6 Inventario desde el agente | P0 | A medias | Entradas, salidas y ajustes sí; crear productos y actualizar sus datos no. |
 | RF-6.5 Gastos desde el agente | P0 | A medias | Crea y deja corregir antes de guardar; no modifica un gasto ya registrado. |
-| RF-6.8 Cambios en varios módulos | P0 | Falta | Cada mensaje produce un gasto **o** un movimiento, nunca los dos. "Compré 5 frascos por $12,50" no actualiza ambos. |
 | RF-2.6 Historial de ventas | P1 | A medias | Hay estado de factura y búsqueda de texto; faltan filtros de fecha, cliente, producto, monto y tipo. La API ya filtra por fecha, cliente y método de pago. |
 | RF-3.6 Historial de gastos | P0 | A medias | Solo búsqueda de texto; faltan filtros de fecha, categoría, proveedor y monto. |
 | RF-2.7 Editar o anular ventas | P1 | A medias | Se anula; no se edita. |
@@ -39,9 +38,8 @@
 
 ## 5. Orden propuesto
 
-1. RF-6.8 (con RF-4.4 por el agente): es el diferencial del producto.
-2. Filtros de los dos historiales (RF-2.6 y 3.6): la API de ventas ya tiene parte.
-3. Concepto libre en Nueva venta (RF-2.4).
-4. Quitar o auditar `billing-config` (RNF-11).
-5. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
-6. Crear productos desde el agente (RF-4.5 y 6.6).
+1. Filtros de los dos historiales (RF-2.6 y 3.6): la API de ventas ya tiene parte.
+2. Concepto libre en Nueva venta (RF-2.4).
+3. Quitar o auditar `billing-config` (RNF-11).
+4. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
+5. Crear productos desde el agente (RF-4.5 y 6.6).

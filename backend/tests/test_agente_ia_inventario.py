@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.api.agente_ia import get_modelo
 from app.ia.agente import menciona_producto
 from app.main import app
-from app.models import Auditoria, MovimientoInventario, Producto
+from app.models import Auditoria, Gasto, MovimientoInventario, Producto
 from app.models.rol import OPERATIVO
 from tests.conftest import con_token
 from tests.test_agente_ia import ModeloFalso, _gasto
@@ -219,3 +219,81 @@ def test_si_el_modelo_elige_un_producto_que_no_se_menciono_se_pregunta(client, m
     cuerpo = _enviar(client, admin, "Llegaron 5 cajas de té verde")
     assert cuerpo["proposal"] is None
     assert "¿De qué producto" in cuerpo["reply"]
+
+
+# ---------- Compra: gasto e inventario a la vez (RF-6.8) ----------
+def _compra(producto=CAFE, cantidad=10, tipo="entrada", total=12.5):
+    return {
+        "accion": "registrar_gasto",
+        "respuesta": "",
+        "gasto": _gasto(total=total, categoria="Materia prima", descripcion="Café en grano"),
+        "inventario": {"producto": producto, "tipo": tipo, "cantidad": cantidad, "motivo": ""},
+    }
+
+
+TEXTO_COMPRA = "Compré 10 bolsas de café por $12,50"
+
+
+def test_una_compra_propone_el_gasto_y_la_entrada(client, db, modelo, admin, cafe):
+    modelo.datos = _compra()
+    cuerpo = _enviar(client, admin, TEXTO_COMPRA)
+
+    propuesta = cuerpo["proposal"]
+    assert propuesta["type"] == "expense"
+    assert propuesta["expense"]["total"] == 12.5
+    assert propuesta["expense"]["purchase"] == {
+        "productId": cafe,
+        "productName": "Café en grano",
+        "quantity": 10.0,
+        "unit": "UNIDAD",
+        "currentStock": 5.0,
+        "resultingStock": 15.0,
+    }
+    assert "stock: 5 → 15" in cuerpo["reply"]
+    assert _stock(db, cafe) == Decimal("5")
+    assert db.scalar(select(Gasto.id_gasto)) is None
+
+
+def test_confirmar_una_compra_guarda_el_gasto_y_suma_stock(client, db, modelo, admin, cafe):
+    modelo.datos = _compra()
+    id_accion = _enviar(client, admin, TEXTO_COMPRA)["actionId"]
+
+    respuesta = _confirmar(client, admin, id_accion, {"quantity": 8})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["expenseId"] is not None
+    assert respuesta.json()["status"] == "corregido"
+    assert _stock(db, cafe) == Decimal("13")
+    movimiento = db.scalar(select(MovimientoInventario))
+    assert movimiento.tipo_movimiento == "COMPRA"
+
+
+def test_una_compra_de_algo_que_no_esta_en_el_catalogo_es_solo_gasto(client, modelo, admin, cafe):
+    modelo.datos = _compra(producto="(otro producto)")
+    cuerpo = _enviar(client, admin, "Compré 5 frascos por $12,50")
+    assert cuerpo["proposal"]["expense"]["purchase"] is None
+
+
+@pytest.mark.parametrize(
+    "datos, texto",
+    [
+        (_compra(), "Gasté $12,50 en taxi"),  # el mensaje no nombra el producto
+        (_compra(tipo="salida"), TEXTO_COMPRA),
+        (_compra(cantidad=0), TEXTO_COMPRA),
+    ],
+)
+def test_una_entrada_dudosa_no_se_adjunta_al_gasto(client, modelo, admin, cafe, datos, texto):
+    modelo.datos = datos
+    cuerpo = _enviar(client, admin, texto)
+    assert cuerpo["proposal"]["expense"]["purchase"] is None
+
+
+def test_no_se_confirma_con_cantidad_cero(client, db, modelo, admin, cafe):
+    modelo.datos = _compra()
+    id_accion = _enviar(client, admin, TEXTO_COMPRA)["actionId"]
+
+    respuesta = _confirmar(client, admin, id_accion, {"quantity": 0})
+
+    assert respuesta.status_code == 422
+    assert db.scalar(select(Gasto.id_gasto)) is None
+    assert _stock(db, cafe) == Decimal("5")

@@ -37,6 +37,17 @@ class AiUsageLimitUpdate(ApiInput):
     monthly_limit: int | None = Field(ge=0, le=1_000_000_000)
 
 
+class AiPurchase(ApiModel):
+    """Entrada al inventario que se guarda junto con el gasto (RF-6.8)."""
+
+    product_id: int
+    product_name: str
+    quantity: SignedQuantity
+    unit: str
+    current_stock: SignedQuantity
+    resulting_stock: SignedQuantity
+
+
 class AiExpenseProposal(ApiModel):
     total: Amount
     iva_amount: Amount
@@ -46,6 +57,7 @@ class AiExpenseProposal(ApiModel):
     supplier_name: str | None
     payment_method: ExpensePaymentMethod
     date: dt.date | None
+    purchase: AiPurchase | None = None
 
 
 class AiInventoryProposal(ApiModel):
@@ -86,7 +98,7 @@ class AiConfirm(ApiInput):
     description: str | None = Field(default=None, min_length=1, max_length=300)
     payment_method: ExpensePaymentMethod | None = None
     date: dt.date | None = None
-    # Movimientos de inventario: cantidad (o stock contado en un ajuste).
+    # Movimientos de inventario o compra: cantidad (o stock contado en un ajuste).
     quantity: Decimal | None = Field(default=None, ge=0, le=1000000, decimal_places=4)
 
 

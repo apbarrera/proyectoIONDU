@@ -44,10 +44,11 @@ from app.schemas.agente_ia import (
     AiExpenseProposal,
     AiInventoryProposal,
     AiProposal,
+    AiPurchase,
     AiReply,
 )
 from app.schemas.common import Page
-from app.schemas.gasto import ExpenseCreate
+from app.schemas.gasto import ExpenseCreate, ExpenseItem
 from app.schemas.inventario import AdjustmentCreate, MovementCreate
 from app.services.consumo_ia import ConsumoIAService
 from app.services.gasto import CategoriaGastoService, GastoService
@@ -257,7 +258,18 @@ class ServicioAgente:
             descripcion = f"{descripcion} ({propuesta.proveedor})"
         fecha: date | None = cambios.get("date", propuesta.fecha)
 
+        # Con compra, el gasto y el stock se guardan en la misma transacción (RF-4.4).
+        items = []
+        if propuesta.compra:
+            cantidad = Decimal(cambios.get("quantity", propuesta.compra.cantidad))
+            if cantidad <= 0:
+                raise UnprocessableError(
+                    "La cantidad debe ser mayor que 0.", code="INVALID_QUANTITY"
+                )
+            items = [ExpenseItem(product_id=propuesta.compra.id_producto, quantity=cantidad)]
+
         gasto_nuevo = ExpenseCreate(
+            items=items,
             category_id=id_categoria,
             total=total,
             iva_amount=iva,
@@ -418,6 +430,7 @@ class ServicioAgente:
                     reason=inventario.motivo,
                 ),
             )
+        compra = gasto.compra
         return AiProposal(
             type="expense",
             summary=gasto.resumen(),
@@ -430,5 +443,15 @@ class ServicioAgente:
                 supplier_name=gasto.proveedor,
                 payment_method=gasto.metodo_pago,
                 date=gasto.fecha,
+                purchase=AiPurchase(
+                    product_id=compra.id_producto,
+                    product_name=compra.producto,
+                    quantity=compra.cantidad,
+                    unit=compra.unidad,
+                    current_stock=compra.stock_actual,
+                    resulting_stock=compra.stock_resultante,
+                )
+                if compra
+                else None,
             ),
         )

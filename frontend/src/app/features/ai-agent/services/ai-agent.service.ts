@@ -15,6 +15,7 @@ import {
   AiProposal,
   AiProposalCorrections,
   AiInventoryProposal,
+  AiPurchase,
 } from '../models/ai-message.model';
 
 interface AiProposalDto {
@@ -30,6 +31,7 @@ interface AiProposalDto {
     supplierName: string | null;
     paymentMethod: string;
     date: string | null;
+    purchase?: AiPurchase | null;
   };
 }
 
@@ -264,6 +266,7 @@ function toProposal(id: number, dto: AiProposalDto): AiProposal {
       providerName: expense.supplierName,
       paymentMethod: expense.paymentMethod,
       date: expense.date,
+      purchase: expense.purchase,
     },
   };
 }

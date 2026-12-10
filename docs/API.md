@@ -729,6 +729,12 @@ Objeto `AiReply` (con propuesta; sin propuesta, `actionId` y `proposal` son `nul
 }
 ```
 
+Compra (RF-6.8): si un texto o audio habla de un gasto y de las unidades compradas de un producto del catálogo
+("Compré 5 unidades de café por $12,50"), la propuesta de gasto trae además `expense.purchase`
+(`productId`, `productName`, `quantity`, `unit`, `currentStock`, `resultingStock`). Al confirmar, el gasto y la
+entrada se guardan en la misma transacción (RF-4.4); `quantity` permite corregir las unidades. Sin producto o
+cantidad claros, `purchase` es `null`. Las fotos no la proponen.
+
 Propuesta de inventario (`proposal.type = "inventory"`):
 
 ```json

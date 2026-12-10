@@ -52,6 +52,7 @@ export class ProposalCard {
       this.editedAmount.set(proposal.expense.amount);
       this.editedCategoryId.set(proposal.expense.categoryId);
       if (!this.expenses.categories().length) this.expenses.loadCategories().subscribe();
+      if (proposal.expense.purchase) this.editedQuantity.set(proposal.expense.purchase.quantity);
     }
     if (proposal.inventory) {
       this.editedQuantity.set(proposal.inventory.quantity);
@@ -66,6 +67,9 @@ export class ProposalCard {
       corrections = {
         ...(this.editedAmount() !== expense.amount ? { amount: this.editedAmount() } : {}),
         ...(this.editedCategoryId() !== expense.categoryId ? { categoryId: this.editedCategoryId() } : {}),
+        ...(expense.purchase && this.editedQuantity() !== expense.purchase.quantity
+          ? { quantity: this.editedQuantity() }
+          : {}),
       };
     } else if (this.editing() && inventory && this.editedQuantity() !== inventory.quantity) {
       corrections = { quantity: this.editedQuantity() };

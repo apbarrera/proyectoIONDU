@@ -399,3 +399,23 @@ def test_el_iva_del_gasto_se_guarda_por_separado(client, empresas, usuario):
     bajar_total = client.patch(url, json={"total": 2}, headers=con_token(usuario))
     assert bajar_total.status_code == 422
     assert client.get(url, headers=_h(a)).json()["total"] == 23
+
+
+def test_historial_se_busca_por_texto_y_proveedor(client, empresas, usuario):
+    a, _ = empresas
+    categoria = _categoria(client, a)
+    proveedor = _proveedor(client, a)
+    con_proveedor = _gasto(
+        client, usuario, categoria, supplierId=proveedor["id"], description="Internet de oficina"
+    ).json()
+    sin_proveedor = _gasto(client, usuario, categoria, description="Limpieza").json()
+
+    def ids(**filtros) -> list[int]:
+        respuesta = client.get("/api/expenses", params=filtros, headers=_h(a))
+        assert respuesta.status_code == 200, respuesta.text
+        return [g["id"] for g in respuesta.json()["items"]]
+
+    assert ids(search="internet") == [con_proveedor["id"]]
+    assert ids(search="limpie") == [sin_proveedor["id"]]
+    assert ids(supplier=proveedor["name"][:4]) == [con_proveedor["id"]]
+    assert ids(search="no existe") == []

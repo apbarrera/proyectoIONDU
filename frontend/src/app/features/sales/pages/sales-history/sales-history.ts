@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { SalesService } from '../../services/sales.service';
+import { forkJoin, map, tap } from 'rxjs';
+import { SaleCounts, SalesService } from '../../services/sales.service';
+import { pagedList } from '../../../../core/utils/paged-list';
 import { BillingService } from '../../../billing/services/billing.service';
 import { Sale, PaymentMethod } from '../../models/sale.model';
 import { Invoice } from '../../../billing/models/invoice.model';
 import { INVOICE_STATUS_LABELS, INVOICE_STATUS_TONES } from '../../../billing/models/invoice-status.const';
-import { distinctOptions, inAmountRange, inDateRange } from '../../../../core/utils/filter.util';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { FormField } from '../../../../shared/components/form-field/form-field';
@@ -45,16 +46,6 @@ const NO_CRITERIA = {
   type: '' as '' | 'manual' | 'electronic',
 };
 
-function matchesCriteria(row: SaleRow, c: typeof NO_CRITERIA): boolean {
-  return (
-    inDateRange(row.date, c.from, c.to) &&
-    inAmountRange(row.total, c.min, c.max) &&
-    (!c.client || row.customerName === c.client) &&
-    (!c.product || row.items.some((item) => item.productName === c.product)) &&
-    (!c.type || !!row.invoice === (c.type === 'electronic'))
-  );
-}
-
 /** Fecha corta y consistente en toda la pantalla: 02/09/2026 09:00. */
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('es-EC', {
@@ -75,22 +66,6 @@ export interface SaleRow extends Sale {
 /** Una venta se anula aquí si no tiene factura o si el SRI la rechazó (si no, va nota de crédito). */
 export function canVoid(row: SaleRow): boolean {
   return row.status === 'completada' && (!row.invoice || row.invoice.status === 'rechazada');
-}
-
-function matchesFilter(row: SaleRow, filter: InvoiceFilter): boolean {
-  const status = row.invoice?.status;
-  switch (filter) {
-    case 'authorized':
-      return status === 'autorizada';
-    case 'pending':
-      return status === 'pendiente' || status === 'procesando' || status === 'borrador';
-    case 'rejected':
-      return status === 'rechazada';
-    case 'none':
-      return !row.invoice;
-    default:
-      return true;
-  }
 }
 
 @Component({
@@ -117,10 +92,36 @@ export class SalesHistory {
   filter = signal<InvoiceFilter>('all');
   selectedId = signal<number | null>(null);
   busy = signal(false);
-  loading = signal(true);
   /** Formulario de anulación abierto dentro del detalle. */
   voiding = signal(false);
   voidReason = signal('');
+
+  counts = signal<SaleCounts>({ all: 0, authorized: 0, pending: 0, rejected: 0, none: 0 });
+  criteria = signal(NO_CRITERIA);
+  hasCriteria = computed(() => this.criteria() !== NO_CRITERIA);
+
+  /** El servidor pagina y filtra; los contadores de las pestañas se piden con cada página. */
+  readonly list = pagedList<Sale>((page, search) => {
+    const c = this.criteria();
+    const filter = this.filter();
+    const filters = {
+      from: c.from,
+      to: c.to,
+      client: c.client.trim(),
+      product: c.product.trim(),
+      minTotal: c.min,
+      maxTotal: c.max,
+      invoiceType: c.type,
+      invoiceStatus: filter === 'all' ? ('' as const) : filter,
+    };
+    return forkJoin({
+      page: this.salesService.listSales(page, search, filters),
+      counts: this.salesService.countSales(search, filters),
+    }).pipe(
+      tap(({ counts }) => this.counts.set(counts)),
+      map(({ page: result }) => result),
+    );
+  });
 
   rows = computed<SaleRow[]>(() => {
     const invoiceBySale = new Map<number, Invoice>();
@@ -128,23 +129,7 @@ export class SalesHistory {
       if (invoice.saleId) invoiceBySale.set(invoice.saleId, invoice);
     }
     // La factura emitida en esta sesión es más reciente que la que trajo el historial.
-    return this.salesService
-      .sales()
-      .map((sale) => ({ ...sale, invoice: invoiceBySale.get(sale.id) ?? sale.invoice }));
-  });
-
-  criteria = signal(NO_CRITERIA);
-  hasCriteria = computed(() => this.criteria() !== NO_CRITERIA);
-  clients = computed(() => distinctOptions(this.rows().map((row) => row.customerName)));
-  products = computed(() => distinctOptions(this.rows().flatMap((row) => row.items.map((i) => i.productName))));
-
-  private matchingRows = computed(() => this.rows().filter((row) => matchesCriteria(row, this.criteria())));
-
-  visibleRows = computed(() => this.matchingRows().filter((row) => matchesFilter(row, this.filter())));
-
-  counts = computed(() => {
-    const rows = this.matchingRows();
-    return Object.fromEntries(FILTERS.map((f) => [f.value, rows.filter((row) => matchesFilter(row, f.value)).length]));
+    return this.list.rows().map((sale) => ({ ...sale, invoice: invoiceBySale.get(sale.id) ?? sale.invoice }));
   });
 
   /** La venta abierta en el detalle; se recalcula sola cuando cambia el estado de su factura. */
@@ -170,19 +155,19 @@ export class SalesHistory {
     },
   ];
 
-  constructor() {
-    this.salesService.getSales().subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false),
-    });
+  setFilter(filter: InvoiceFilter): void {
+    this.filter.set(filter);
+    this.list.reset();
   }
 
   setCriteria(change: Partial<typeof NO_CRITERIA>): void {
     this.criteria.update((current) => ({ ...current, ...change }));
+    this.list.reset(300);
   }
 
   clearCriteria(): void {
     this.criteria.set(NO_CRITERIA);
+    this.list.reset();
   }
 
   open(row: SaleRow): void {
@@ -213,6 +198,7 @@ export class SalesHistory {
       next: () => {
         this.busy.set(false);
         this.cancelVoid();
+        this.list.reload();
         this.toast.success(`Venta #${row.folio} anulada. El stock se devolvió al inventario.`);
       },
       // El interceptor ya mostró el motivo del error.
@@ -227,6 +213,7 @@ export class SalesHistory {
     this.billingService.invoiceSale(row).subscribe({
       next: (invoice) => {
         this.busy.set(false);
+        this.list.reload(); // actualiza los contadores
         if (invoice.status === 'autorizada') this.toast.success(`Factura ${invoice.numero} autorizada.`);
         else if (invoice.status === 'rechazada') this.toast.error(`Factura ${invoice.numero} rechazada.`);
         else this.toast.info(`Factura ${invoice.numero} enviada al SRI; queda pendiente de autorización.`);

@@ -38,25 +38,27 @@ describe('SalesHistory', () => {
     component = fixture.componentInstance;
     await fixture.whenStable();
 
-    httpMock.expectOne((r) => r.url === '/api/sales').flush({
-      items: [saleDto(2, '2026-11-22T10:00:00-05:00'), saleDto(1, '2026-11-21T10:00:00-05:00')],
-      total: 2,
-      page: 1,
-      pageSize: 100,
-    });
+    flushPage([saleDto(2, '2026-11-22T10:00:00-05:00'), saleDto(1, '2026-11-21T10:00:00-05:00')]);
   });
+
+  /** Responde la página pedida y sus contadores; devuelve los parámetros enviados. */
+  function flushPage(items: object[], counts = { all: 2, authorized: 0, pending: 0, rejected: 0, none: 2 }) {
+    httpMock.expectOne((r) => r.url === '/api/sales/counts').flush(counts);
+    const req = httpMock.expectOne((r) => r.url === '/api/sales' && r.method === 'GET');
+    req.flush({ items, total: items.length, page: 1, pageSize: 10 });
+    return req.request.params;
+  }
 
   it('carga las ventas desde el backend', () => {
     expect(component).toBeTruthy();
     expect(component.rows().map((row) => row.id)).toEqual([2, 1]);
     expect(component.rows()[0].folio).toBe('000002');
-    expect(component.loading()).toBe(false);
+    expect(component.list.loading()).toBe(false);
   });
 
-  it('sin facturas emitidas, todas las ventas aparecen como "Sin factura"', () => {
-    const counts = component.counts();
-    expect(counts['none']).toBe(2);
-    expect(counts['authorized'] + counts['pending'] + counts['rejected'] + counts['none']).toBe(counts['all']);
+  it('muestra los contadores que calcula el servidor', () => {
+    expect(component.counts()['none']).toBe(2);
+    expect(component.counts()['all']).toBe(2);
   });
 
   it('emite la factura de una venta y la une a su fila', () => {
@@ -81,32 +83,20 @@ describe('SalesHistory', () => {
 
     expect(component.rows()[0].invoice?.status).toBe('autorizada');
     expect(component.rows()[1].invoice).toBeUndefined();
-    component.filter.set('authorized');
-    expect(component.visibleRows().length).toBe(1);
+    flushPage([]); // se vuelven a pedir los contadores
   });
 
-  it('filtra por fecha, cliente, producto, monto y tipo', () => {
-    const visible = () => component.visibleRows().map((row) => row.id);
+  it('manda al servidor la pestaña y los filtros, desde la primera página', () => {
+    component.list.page.set(3);
+    component.criteria.set({ ...component.criteria(), client: ' Ana ', min: 4 });
+    component.setFilter('authorized');
 
-    component.setCriteria({ from: '2026-11-22' });
-    expect(visible()).toEqual([2]);
-    component.setCriteria({ from: '', to: '2026-11-21' });
-    expect(visible()).toEqual([1]);
-
-    component.clearCriteria();
-    component.setCriteria({ client: 'CONSUMIDOR FINAL', product: 'Café', min: 4, max: 5 });
-    expect(visible()).toEqual([2, 1]);
-    expect(component.counts()['all']).toBe(2);
-
-    component.setCriteria({ min: 5 });
-    expect(visible()).toEqual([]);
-    expect(component.counts()['all']).toBe(0);
-
-    component.clearCriteria();
-    component.setCriteria({ type: 'electronic' });
-    expect(visible()).toEqual([]);
-    component.setCriteria({ type: 'manual' });
-    expect(visible()).toEqual([2, 1]);
+    const params = flushPage([]);
+    expect(params.get('page')).toBe('1');
+    expect(params.get('client')).toBe('Ana');
+    expect(params.get('minTotal')).toBe('4');
+    expect(params.get('invoiceStatus')).toBe('authorized');
+    expect(params.has('product')).toBe(false);
   });
 
   it('solo permite anular ventas sin factura o con factura rechazada', () => {
@@ -130,6 +120,7 @@ describe('SalesHistory', () => {
     const req = httpMock.expectOne('/api/sales/1/void');
     expect(req.request.body).toEqual({ reason: 'Cliente devolvió el producto' });
     req.flush({ ...saleDto(1, '2026-11-21T10:00:00-05:00'), status: 'anulada' });
+    flushPage([saleDto(2, '2026-11-22T10:00:00-05:00'), { ...saleDto(1, '2026-11-21T10:00:00-05:00'), status: 'anulada' }]);
 
     expect(component.rows()[1].status).toBe('anulada');
     expect(component.voiding()).toBe(false);

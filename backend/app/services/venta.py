@@ -21,10 +21,13 @@ from app.repositories.venta import VentaRepository
 from app.schemas.common import Page
 from app.schemas.factura import invoice_desde_factura
 from app.schemas.venta import (
+    InvoiceStatusFilter,
     PaymentMethod,
     Sale,
     SaleCorrection,
+    SaleCounts,
     SaleCreate,
+    SaleFilters,
     SaleItem,
     SaleStatus,
 )
@@ -109,6 +112,21 @@ def _a_sale(venta: Venta, cliente, lineas, factura=None, creado_por: str | None 
     )
 
 
+def _criterios(filtros: SaleFilters) -> dict:
+    """Filtros de la API -> argumentos del repositorio."""
+    inicio, fin = _rango_del_dia(filtros.desde, filtros.hasta)
+    return {
+        "desde": inicio,
+        "hasta": fin,
+        "buscar": (filtros.search or "").strip() or None,
+        "cliente": (filtros.client or "").strip() or None,
+        "producto": (filtros.product or "").strip() or None,
+        "monto_minimo": filtros.min_total,
+        "monto_maximo": filtros.max_total,
+        "tipo_factura": filtros.invoice_type,
+    }
+
+
 def _rango_del_dia(
     desde: date | None,
     hasta: date | None,
@@ -146,15 +164,14 @@ class VentaService:
         *,
         page: int,
         page_size: int,
-        desde: date | None = None,
-        hasta: date | None = None,
+        filtros: SaleFilters,
+        invoice_status: InvoiceStatusFilter | None = None,
         customer_id: int | None = None,
         payment_method: PaymentMethod | None = None,
     ) -> Page[Sale]:
-        inicio, fin = _rango_del_dia(desde, hasta)
         filas, total = self._repo.listar(
-            desde=inicio,
-            hasta=fin,
+            **_criterios(filtros),
+            estado_factura=invoice_status,
             id_cliente=customer_id,
             metodo_pago=payment_method.upper() if payment_method else None,
             offset=(page - 1) * page_size,
@@ -168,6 +185,9 @@ class VentaService:
             page=page,
             page_size=page_size,
         )
+
+    def contar(self, filtros: SaleFilters) -> SaleCounts:
+        return SaleCounts(**self._repo.contar_por_factura(**_criterios(filtros)))
 
     def obtener(self, id_venta: int) -> Sale:
         encontrada = self._repo.obtener(id_venta)

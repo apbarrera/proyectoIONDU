@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { SalesService } from './sales.service';
+import { Sale } from '../models/sale.model';
 
 describe('SalesService', () => {
   let service: SalesService;
@@ -37,30 +38,27 @@ describe('SalesService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('descarga todas las páginas del historial', () => {
-    let result: unknown[] = [];
-    service.getSales().subscribe((sales) => (result = sales));
+  /** Pide la primera página, responde con `items` y devuelve las ventas ya convertidas. */
+  const listar = (...items: unknown[]) => {
+    let result: Sale[] = [];
+    service.listSales(1, '', {}).subscribe((page) => (result = page.items));
+    httpMock.expectOne((r) => r.url === '/api/sales').flush({ items, total: items.length, page: 1, pageSize: 10 });
+    return result;
+  };
 
-    httpMock
-      .expectOne((r) => r.params.get('page') === '1')
-      .flush({ items: [dto(2)], total: 2, page: 1, pageSize: 1 });
-    httpMock
-      .expectOne((r) => r.params.get('page') === '2')
-      .flush({ items: [dto(1)], total: 2, page: 2, pageSize: 1 });
+  it('pide una sola página y no envía los filtros vacíos', () => {
+    service.listSales(2, 'ana', { from: '', client: 'Ana', minTotal: null }).subscribe();
 
-    expect(result.length).toBe(2);
-    expect(service.sales().length).toBe(2);
-    expect(service.totalRevenue()).toBeCloseTo(55.2);
+    const req = httpMock.expectOne((r) => r.url === '/api/sales');
+    expect(req.request.params.keys().sort()).toEqual(['client', 'page', 'pageSize', 'search']);
+    req.flush({ items: [], total: 0, page: 2, pageSize: 10 });
   });
 
   it('convierte las líneas de concepto libre (sin producto) a productId vacío', () => {
-    service.getSales().subscribe();
-    httpMock.expectOne(() => true).flush({ items: [dto(1)], total: 1, page: 1, pageSize: 100 });
-
-    expect(service.sales()[0].items.map((i) => i.productId)).toEqual([12, 0]);
+    expect(listar(dto(1))[0].items.map((i) => i.productId)).toEqual([12, 0]);
   });
 
-  it('createSale envía el cuerpo del contrato y agrega la venta al inicio', () => {
+  it('createSale envía el cuerpo del contrato', () => {
     service
       .createSale({
         customerId: 5,
@@ -78,8 +76,6 @@ describe('SalesService', () => {
       observation: 'Entrega',
     });
     req.flush(dto(9));
-
-    expect(service.sales()[0].id).toBe(9);
   });
 
   it('trae quién registró la venta y el estado de su factura', () => {
@@ -100,10 +96,7 @@ describe('SalesService', () => {
         total: 27.6,
       },
     };
-    service.getSales().subscribe();
-    httpMock.expectOne(() => true).flush({ items: [conFactura, dto(1)], total: 2, page: 1, pageSize: 100 });
-
-    const [facturada, sinFactura] = service.sales();
+    const [facturada, sinFactura] = listar(conFactura, dto(1));
     expect(facturada.createdBy).toBe('Admin Demo');
     expect(facturada.invoice?.status).toBe('rechazada');
     expect(facturada.invoice?.rejectionReason).toBe('Clave registrada');
@@ -111,15 +104,13 @@ describe('SalesService', () => {
   });
 
   it('voidSale envía el motivo y reemplaza la venta anulada', () => {
-    service.getSales().subscribe();
-    httpMock.expectOne(() => true).flush({ items: [dto(1)], total: 1, page: 1, pageSize: 100 });
-
-    service.voidSale(1, '  Error de cobro ').subscribe();
+    let voided: Sale | undefined;
+    service.voidSale(1, '  Error de cobro ').subscribe((sale) => (voided = sale));
     const req = httpMock.expectOne('/api/sales/1/void');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ reason: 'Error de cobro' });
     req.flush({ ...dto(1), status: 'anulada' });
 
-    expect(service.sales()[0].status).toBe('anulada');
+    expect(voided?.status).toBe('anulada');
   });
 });

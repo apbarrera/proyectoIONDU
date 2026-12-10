@@ -400,7 +400,7 @@ Sin cliente: `customerId` y `customerIdentification` son `null` y `customerName`
 | Estado | Método y ruta | Qué hace | Respuesta |
 |---|---|---|---|
 | ✅ | `POST /api/sales` | Registra la venta (arriba) | `201` con `Sale` |
-| ✅ | `GET /api/sales` | Historial, de la más reciente a la más antigua. Filtros: `from` y `to` (fechas `AAAA-MM-DD`, en hora de Ecuador), `customerId`, `paymentMethod` | `200` con `PageResult<Sale>` |
+| ✅ | `GET /api/sales` | Historial, de la más reciente a la más antigua. Filtros: `from` y `to` (fechas `AAAA-MM-DD`, en hora de Ecuador), `search` (número, cliente o usuario), `client`, `product`, `minTotal`, `maxTotal`, `invoiceType` (`manual`, `electronic`), `invoiceStatus` (`authorized`, `pending`, `rejected`, `none`), `customerId`, `paymentMethod`. `GET /api/sales/counts` admite los mismos (menos `invoiceStatus`) y devuelve `{ all, authorized, pending, rejected, none }` | `200` con `PageResult<Sale>` |
 | ✅ | `GET /api/sales/{id}` | Una venta | `200` con `Sale`, o `404` |
 | ✅ | `POST /api/sales/{id}/invoice` | **Emite la factura electrónica** de la venta: XML, firma con el `.p12` de la empresa, envío al SRI y RIDE. Exige sesión | `201` con `Invoice`; `409 INVOICE_ALREADY_ISSUED` si ya tiene una factura autorizada o en proceso |
 | ✅ | `GET /api/sales/{id}/invoice` | Estado actual de la factura de la venta, para seguirla mientras el worker la autoriza | `200` con `Invoice`; `404 INVOICE_NOT_FOUND` si no tiene |
@@ -530,7 +530,7 @@ Empaque, Mantenimiento, Arriendo y Otros gastos operativos (`predefined: true`).
 
 | Estado | Método y ruta | Qué hace | Respuesta |
 |---|---|---|---|
-| ✅ | `GET /api/expenses` | Lista paginada, el más reciente primero. Filtros: `from`, `to` (fechas `YYYY-MM-DD` de Ecuador), `categoryId`, `supplierId`, `paymentMethod`, `minTotal`, `maxTotal` | `200` con `Page<Expense>` |
+| ✅ | `GET /api/expenses` | Lista paginada, el más reciente primero. Filtros: `from`, `to` (fechas `YYYY-MM-DD` de Ecuador), `categoryId`, `supplierId`, `paymentMethod`, `minTotal`, `maxTotal`, `search` (descripción, proveedor o categoría), `supplier` (nombre del proveedor) | `200` con `Page<Expense>` |
 | ✅ | `GET /api/expenses/{id}` | Un gasto | `200` o `404` |
 | ✅ | `POST /api/expenses` | Registra un gasto manual | `201` con `Expense` |
 | ✅ | `PATCH /api/expenses/{id}` | Edita solo los campos enviados (`supplierId: null` quita el proveedor) | `200` con `Expense` |

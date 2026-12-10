@@ -13,7 +13,7 @@
       class="sales-history__filter"
       [class.sales-history__filter--active]="filter() === option.value"
       [attr.aria-pressed]="filter() === option.value"
-      (click)="filter.set(option.value)"
+      (click)="setFilter(option.value)"
     >
       {{ option.label }}
       <span class="sales-history__count">{{ counts()[option.value] }}</span>
@@ -29,20 +29,10 @@
     <input type="date" [ngModel]="criteria().to" (ngModelChange)="setCriteria({ to: $event })" />
   </app-form-field>
   <app-form-field label="Cliente">
-    <select [ngModel]="criteria().client" (ngModelChange)="setCriteria({ client: $event })">
-      <option value="">Todos</option>
-      @for (client of clients(); track client) {
-        <option [value]="client">{{ client }}</option>
-      }
-    </select>
+    <input type="search" autocomplete="off" [ngModel]="criteria().client" (ngModelChange)="setCriteria({ client: $event })" />
   </app-form-field>
   <app-form-field label="Producto">
-    <select [ngModel]="criteria().product" (ngModelChange)="setCriteria({ product: $event })">
-      <option value="">Todos</option>
-      @for (product of products(); track product) {
-        <option [value]="product">{{ product }}</option>
-      }
-    </select>
+    <input type="search" autocomplete="off" [ngModel]="criteria().product" (ngModelChange)="setCriteria({ product: $event })" />
   </app-form-field>
   <app-form-field label="Tipo">
     <select [ngModel]="criteria().type" (ngModelChange)="setCriteria({ type: $event })">
@@ -64,11 +54,15 @@
 
 <app-data-table
   [columns]="columns"
-  [rows]="visibleRows()"
+  [rows]="rows()"
+  [serverTotal]="list.total()"
+  [serverPage]="list.page()"
+  (pageChange)="list.go($event)"
+  [loading]="list.loading()"
   [trackBy]="trackById"
   [clickableRows]="true"
   emptyTitle="No hay ventas con este filtro."
-  searchPlaceholder="Buscar por cliente, folio…"
+  searchPlaceholder="Buscar por número, cliente o usuario…"
   (rowClick)="open($event)"
 />
 

@@ -100,6 +100,8 @@ class GastoRepository(_DeLaEmpresa):
         metodo_pago: str | None = None,
         monto_minimo: Decimal | None = None,
         monto_maximo: Decimal | None = None,
+        buscar: str | None = None,
+        proveedor: str | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[list[tuple[Gasto, CategoriaGasto, Proveedor | None]], int]:
@@ -112,6 +114,13 @@ class GastoRepository(_DeLaEmpresa):
             (metodo_pago, lambda v: Gasto.metodo_pago == v),
             (monto_minimo, lambda v: Gasto.monto >= v),
             (monto_maximo, lambda v: Gasto.monto <= v),
+            (
+                buscar,
+                lambda v: contiene_texto(
+                    v, Gasto.concepto, Proveedor.razon_social, CategoriaGasto.nombre
+                ),
+            ),
+            (proveedor, lambda v: contiene_texto(v, Proveedor.razon_social)),
         ]
         for valor, condicion in filtros:
             if valor is not None:

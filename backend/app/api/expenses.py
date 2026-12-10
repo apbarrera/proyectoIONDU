@@ -127,6 +127,8 @@ def list_expenses(
     payment_method: Annotated[ExpensePaymentMethod | None, Query(alias="paymentMethod")] = None,
     min_total: Annotated[Decimal | None, Query(alias="minTotal", ge=0)] = None,
     max_total: Annotated[Decimal | None, Query(alias="maxTotal", ge=0)] = None,
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    supplier: Annotated[str | None, Query(max_length=100)] = None,
 ):
     return GastoService(db, empresa_id).listar(
         page=page,
@@ -138,6 +140,8 @@ def list_expenses(
         payment_method=payment_method,
         min_total=min_total,
         max_total=max_total,
+        search=search,
+        supplier=supplier,
     )
 
 

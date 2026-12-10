@@ -42,30 +42,32 @@ describe('ExpensesHistory', () => {
         items: [expenseDto(2), expenseDto(1, 'anulado')],
         total: 2,
         page: 1,
-        pageSize: 100,
+        pageSize: 10,
       });
+    httpMock.expectOne('/api/expense-categories').flush([
+      { id: 1, name: 'Servicios', description: null, predefined: true },
+      { id: 2, name: 'Arriendo', description: null, predefined: true },
+    ]);
   });
 
   afterEach(() => httpMock.verify());
 
-  it('los gastos anulados no cuentan en el total', () => {
-    expect(component.expensesService.expenses().length).toBe(2);
-    expect(component.expensesService.totalExpenses()).toBe(10);
-  });
+  it('manda los filtros al servidor desde la primera página', () => {
+    component.list.page.set(3);
+    component.criteria.set({ ...component.criteria(), categoryId: 2, supplier: ' Favorita ', max: 9 });
+    component.list.reset();
 
-  it('filtra por fecha, categoría, proveedor y monto', () => {
-    component.setCriteria({ from: '2026-11-20', to: '2026-11-20', category: 'Servicios', min: 10, max: 10 });
-    expect(component.visibleRows().length).toBe(2);
-
-    for (const change of [{ from: '2026-11-21' }, { category: 'Arriendo' }, { supplier: 'Favorita' }, { max: 9 }]) {
-      component.clearCriteria();
-      component.setCriteria(change);
-      expect(component.visibleRows()).toEqual([]);
-    }
+    const req = httpMock.expectOne((r) => r.url === '/api/expenses');
+    expect(req.request.params.get('page')).toBe('1');
+    expect(req.request.params.get('categoryId')).toBe('2');
+    expect(req.request.params.get('supplier')).toBe('Favorita');
+    expect(req.request.params.get('maxTotal')).toBe('9');
+    expect(req.request.params.has('from')).toBe(false);
+    req.flush({ items: [], total: 0, page: 1, pageSize: 10 });
   });
 
   it('anula un gasto con el motivo escrito', () => {
-    component.open(component.expensesService.expenses()[0]);
+    component.open(component.list.rows()[0]);
     component.voidReason.set('Registrado dos veces');
     component.confirmVoid(component.selected()!);
 
@@ -74,23 +76,18 @@ describe('ExpensesHistory', () => {
     req.flush(expenseDto(2, 'anulado'));
 
     expect(component.selected()?.status).toBe('anulado');
-    expect(component.expensesService.totalExpenses()).toBe(0);
   });
 
   it('no envía la anulación sin un motivo', () => {
     component.voidReason.set('');
-    component.confirmVoid(component.expensesService.expenses()[0]);
+    component.confirmVoid(component.list.rows()[0]);
     httpMock.expectNone('/api/expenses/2/void');
   });
 
   it('edita un gasto enviando solo los campos que cambiaron', () => {
-    const expense = component.expensesService.expenses()[0];
+    const expense = component.list.rows()[0];
     component.open(expense);
     component.startEdit(expense);
-    httpMock.expectOne('/api/expense-categories').flush([
-      { id: 1, name: 'Servicios', description: null, predefined: true },
-      { id: 2, name: 'Arriendo', description: null, predefined: true },
-    ]);
 
     component.editForm.patchValue({ categoryId: 2, total: 12.5 });
     component.saveEdit(expense);
@@ -105,9 +102,8 @@ describe('ExpensesHistory', () => {
   });
 
   it('al escribir un RUC nuevo busca o crea el proveedor antes de guardar', () => {
-    const expense = component.expensesService.expenses()[0];
+    const expense = component.list.rows()[0];
     component.startEdit(expense);
-    httpMock.expectOne('/api/expense-categories').flush([]);
 
     component.editForm.patchValue({ providerRuc: '1790016919001', providerName: 'Favorita' });
     component.saveEdit(expense);
@@ -137,9 +133,8 @@ describe('ExpensesHistory', () => {
   });
 
   it('pide el nombre del proveedor si se escribe un RUC', () => {
-    const expense = component.expensesService.expenses()[0];
+    const expense = component.list.rows()[0];
     component.startEdit(expense);
-    httpMock.expectOne('/api/expense-categories').flush([]);
 
     component.editForm.patchValue({ providerRuc: '1790016919001', providerName: ' ' });
     component.saveEdit(expense);
@@ -149,9 +144,8 @@ describe('ExpensesHistory', () => {
   });
 
   it('sin cambios no llama al backend', () => {
-    const expense = component.expensesService.expenses()[0];
+    const expense = component.list.rows()[0];
     component.startEdit(expense);
-    httpMock.expectOne('/api/expense-categories').flush([]);
 
     component.saveEdit(expense);
     httpMock.expectNone('/api/expenses/2');

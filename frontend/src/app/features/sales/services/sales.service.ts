@@ -1,10 +1,11 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { PaymentMethod, Sale, SaleLineItem, SaleStatus } from '../models/sale.model';
 import { InvoiceDto, invoiceFromDto } from '../../billing/models/invoice.mapper';
+import { PAGE_SIZE } from '../../../core/utils/paged-list';
 
 interface SaleItemDto {
   productId: number | null;
@@ -55,43 +56,50 @@ export interface NewSaleInput {
   date?: string;
 }
 
+/** Filtros del historial (RF-2.6), con los nombres que espera la API. Los vacíos no se envían. */
+export interface SaleFilters {
+  from?: string;
+  to?: string;
+  client?: string;
+  product?: string;
+  minTotal?: number | null;
+  maxTotal?: number | null;
+  invoiceType?: '' | 'manual' | 'electronic';
+  invoiceStatus?: '' | 'authorized' | 'pending' | 'rejected' | 'none';
+}
+
+export type SaleCounts = Record<'all' | 'authorized' | 'pending' | 'rejected' | 'none', number>;
+
 @Injectable({ providedIn: 'root' })
 export class SalesService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/sales`;
 
-  #sales = signal<Sale[]>([]);
-  readonly sales = this.#sales.asReadonly();
+  /** Una página del historial (la más reciente primero), filtrada en el servidor. */
+  listSales(page: number, search: string, filters: SaleFilters): Observable<{ items: Sale[]; total: number }> {
+    const params = this.#params(search, filters).set('page', page).set('pageSize', PAGE_SIZE);
+    return this.http
+      .get<SalePageDto>(this.baseUrl, { params })
+      .pipe(map((result) => ({ items: result.items.map((item) => this.toSale(item)), total: result.total })));
+  }
 
-  readonly totalRevenue = computed(() =>
-    this.#sales()
-      .filter((s) => s.status === 'completada')
-      .reduce((sum, s) => sum + s.total, 0),
-  );
+  /** Cuántas ventas hay por estado de factura con esos filtros. */
+  countSales(search: string, filters: SaleFilters): Observable<SaleCounts> {
+    const { invoiceStatus: _, ...rest } = filters;
+    return this.http.get<SaleCounts>(`${this.baseUrl}/counts`, { params: this.#params(search, rest) });
+  }
 
-  /** Descarga todo el historial (de 100 en 100) y actualiza `sales`. */
-  getSales(): Observable<Sale[]> {
-    const getPage = (page: number) =>
-      this.http.get<SalePageDto>(this.baseUrl, {
-        params: new HttpParams().set('page', page).set('pageSize', 100),
-      });
-
-    return getPage(1).pipe(
-      expand((result) =>
-        result.page * result.pageSize < result.total ? getPage(result.page + 1) : EMPTY,
-      ),
-      reduce((all, result) => [...all, ...result.items], [] as SaleDto[]),
-      map((items) => items.map((item) => this.toSale(item))),
-      tap((sales) => this.#sales.set(sales)),
-    );
+  #params(search: string, filters: SaleFilters): HttpParams {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries({ search, ...filters })) {
+      if (value !== '' && value !== null && value !== undefined) params = params.set(key, value);
+    }
+    return params;
   }
 
   /** Registra la venta: el backend descuenta el stock y guarda el movimiento en una sola transacción. */
   createSale(input: NewSaleInput): Observable<Sale> {
-    return this.http.post<SaleDto>(this.baseUrl, this.toBody(input)).pipe(
-      map((dto) => this.toSale(dto)),
-      tap((sale) => this.#sales.update((list) => [sale, ...list])),
-    );
+    return this.http.post<SaleDto>(this.baseUrl, this.toBody(input)).pipe(map((dto) => this.toSale(dto)));
   }
 
   getSale(id: number): Observable<Sale> {
@@ -122,10 +130,7 @@ export class SalesService {
   voidSale(id: number, reason: string): Observable<Sale> {
     return this.http
       .post<SaleDto>(`${this.baseUrl}/${encodeURIComponent(id)}/void`, { reason: reason.trim() })
-      .pipe(
-        map((dto) => this.toSale(dto)),
-        tap((sale) => this.#sales.update((list) => list.map((s) => (s.id === sale.id ? sale : s)))),
-      );
+      .pipe(map((dto) => this.toSale(dto)));
   }
 
   private toSale(dto: SaleDto): Sale {

@@ -1,9 +1,9 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of, switchMap, tap } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { fetchAllPages } from '../../../core/utils/pagination.util';
+import { PAGE_SIZE } from '../../../core/utils/paged-list';
 import {
   Expense,
   ExpenseCategory,
@@ -90,6 +90,16 @@ function toExpense(dto: ExpenseDto): Expense {
   };
 }
 
+/** Filtros del historial (RF-3.6), con los nombres que espera la API. Los vacíos no se envían. */
+export interface ExpenseFilters {
+  from?: string;
+  to?: string;
+  categoryId?: number | '';
+  supplier?: string;
+  minTotal?: number | null;
+  maxTotal?: number | null;
+}
+
 /** Gastos, categorías de gasto y proveedores (`/api/expenses`, `/api/expense-categories`). */
 @Injectable({ providedIn: 'root' })
 export class ExpensesService {
@@ -98,28 +108,18 @@ export class ExpensesService {
   private readonly expensesUrl = `${environment.apiUrl}/expenses`;
   private readonly categoriesUrl = `${environment.apiUrl}/expense-categories`;
 
-  #expenses = signal<Expense[]>([]);
-  readonly expenses = this.#expenses.asReadonly();
-
   #categories = signal<ExpenseCategory[]>([]);
   readonly categories = this.#categories.asReadonly();
 
-  readonly totalExpenses = computed(() =>
-    this.#expenses()
-      .filter((e) => e.status !== 'anulado')
-      .reduce((sum, e) => sum + e.total, 0),
-  );
-
-  /** Descarga todos los gastos (el más reciente primero) y actualiza `expenses`. */
-  getExpenses(): Observable<Expense[]> {
-    return fetchAllPages<ExpenseDto>((page) =>
-      this.http.get<{ items: ExpenseDto[]; total: number; page: number; pageSize: number }>(this.expensesUrl, {
-        params: new HttpParams().set('page', page).set('pageSize', 100),
-      }),
-    ).pipe(
-      map((items) => items.map(toExpense)),
-      tap((expenses) => this.#expenses.set(expenses)),
-    );
+  /** Una página del historial (el más reciente primero), filtrada en el servidor. */
+  listExpenses(page: number, search: string, filters: ExpenseFilters): Observable<{ items: Expense[]; total: number }> {
+    let params = new HttpParams().set('page', page).set('pageSize', PAGE_SIZE);
+    for (const [key, value] of Object.entries({ search, ...filters })) {
+      if (value !== '' && value !== null && value !== undefined) params = params.set(key, value);
+    }
+    return this.http
+      .get<{ items: ExpenseDto[]; total: number }>(this.expensesUrl, { params })
+      .pipe(map((result) => ({ items: result.items.map(toExpense), total: result.total })));
   }
 
   /**
@@ -151,10 +151,7 @@ export class ExpensesService {
         if (!Object.keys(changes).length) return of(null);
         return this.http
           .patch<ExpenseDto>(`${this.expensesUrl}/${encodeURIComponent(current.id)}`, changes)
-          .pipe(
-            map(toExpense),
-            tap((expense) => this.#expenses.update((list) => list.map((e) => (e.id === expense.id ? expense : e)))),
-          );
+          .pipe(map(toExpense));
       }),
     );
   }
@@ -163,10 +160,7 @@ export class ExpensesService {
   voidExpense(id: number, reason: string): Observable<Expense> {
     return this.http
       .post<ExpenseDto>(`${this.expensesUrl}/${encodeURIComponent(id)}/void`, { reason: reason.trim() })
-      .pipe(
-        map(toExpense),
-        tap((expense) => this.#expenses.update((list) => list.map((e) => (e.id === expense.id ? expense : e)))),
-      );
+      .pipe(map(toExpense));
   }
 
   /** Categorías de la empresa; la primera vez el backend crea las 7 predefinidas. */
@@ -220,7 +214,6 @@ export class ExpensesService {
         );
       }),
       map(toExpense),
-      tap((expense) => this.#expenses.update((list) => [expense, ...list])),
     );
   }
 }

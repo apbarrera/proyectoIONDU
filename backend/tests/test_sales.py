@@ -312,6 +312,16 @@ def test_historial_con_filtros(client, empresas, catalogo, vendedor):
     detalle = client.get(f"/api/sales/{segunda['id']}", headers=_h(vendedor, a)).json()
     assert detalle == segunda
 
+    # Búsqueda y filtros que el historial resuelve en el servidor (RF-2.6).
+    assert ids("client=consumidor") == [primera["id"]]
+    assert ids("product=zúcar") == [segunda["id"]]
+    assert ids(f"search={primera['number']}") == [primera["id"]]
+    assert ids("invoiceType=manual") == [segunda["id"], primera["id"]]
+    assert ids("invoiceStatus=authorized") == []
+    assert ids(f"minTotal={segunda['total']}&maxTotal={segunda['total']}") == [segunda["id"]]
+    cuentas = client.get("/api/sales/counts?client=consumidor", headers=_h(vendedor, a)).json()
+    assert cuentas == {"all": 1, "authorized": 0, "pending": 0, "rejected": 0, "none": 1}
+
 
 # ---------- Aislamiento entre empresas ----------
 def test_una_empresa_no_ve_las_ventas_ni_usa_productos_o_clientes_de_otra(

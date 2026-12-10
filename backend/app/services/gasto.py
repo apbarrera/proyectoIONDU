@@ -271,6 +271,8 @@ class GastoService:
         payment_method: ExpensePaymentMethod | None = None,
         min_total: Decimal | None = None,
         max_total: Decimal | None = None,
+        search: str | None = None,
+        supplier: str | None = None,
     ) -> Page[Expense]:
         inicio, fin = _rango_del_dia(desde, hasta)
         filas, total = self._repo.listar(
@@ -281,6 +283,8 @@ class GastoService:
             metodo_pago=payment_method.upper() if payment_method else None,
             monto_minimo=min_total,
             monto_maximo=max_total,
+            buscar=(search or "").strip() or None,
+            proveedor=(supplier or "").strip() or None,
             offset=(page - 1) * page_size,
             limit=page_size,
         )

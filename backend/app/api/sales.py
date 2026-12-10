@@ -4,14 +4,24 @@ Solo reciben la petición y llaman al servicio; las reglas viven en app/services
 """
 
 from datetime import date
+from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.deps import AuditorActual, ContextoActual, DbSession, EmpresaId, SoloAdministrador
 from app.core.errors import ForbiddenError
 from app.schemas.common import Page, VoidRequest
-from app.schemas.venta import PaymentMethod, Sale, SaleCorrection, SaleCreate
+from app.schemas.venta import (
+    InvoiceStatusFilter,
+    InvoiceType,
+    PaymentMethod,
+    Sale,
+    SaleCorrection,
+    SaleCounts,
+    SaleCreate,
+    SaleFilters,
+)
 from app.services.venta import VentaService
 
 router = APIRouter(tags=["Ventas"])
@@ -39,25 +49,57 @@ def create_sale(datos: SaleCreate, contexto: ContextoActual, db: DbSession, audi
     return venta
 
 
+def sale_filters(
+    desde: Annotated[date | None, Query(alias="from")] = None,  # "from" es palabra reservada
+    hasta: Annotated[date | None, Query(alias="to")] = None,
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    client: Annotated[str | None, Query(max_length=100)] = None,
+    product: Annotated[str | None, Query(max_length=100)] = None,
+    min_total: Annotated[Decimal | None, Query(alias="minTotal", ge=0)] = None,
+    max_total: Annotated[Decimal | None, Query(alias="maxTotal", ge=0)] = None,
+    invoice_type: Annotated[InvoiceType | None, Query(alias="invoiceType")] = None,
+) -> SaleFilters:
+    """Filtros del historial (RF-2.6), compartidos por la lista y sus contadores."""
+    return SaleFilters(
+        desde=desde,
+        hasta=hasta,
+        search=search,
+        client=client,
+        product=product,
+        min_total=min_total,
+        max_total=max_total,
+        invoice_type=invoice_type,
+    )
+
+
+Filtros = Annotated[SaleFilters, Depends(sale_filters)]
+
+
 @router.get("/sales", response_model=Page[Sale])
 def list_sales(
     empresa_id: EmpresaId,
     db: DbSession,
+    filtros: Filtros,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(alias="pageSize", ge=1, le=100)] = 20,
-    desde: Annotated[date | None, Query(alias="from")] = None,  # "from" es palabra reservada
-    hasta: Annotated[date | None, Query(alias="to")] = None,
+    invoice_status: Annotated[InvoiceStatusFilter | None, Query(alias="invoiceStatus")] = None,
     customer_id: Annotated[int | None, Query(alias="customerId", gt=0)] = None,
     payment_method: Annotated[PaymentMethod | None, Query(alias="paymentMethod")] = None,
 ):
     return VentaService(db, empresa_id).listar(
         page=page,
         page_size=page_size,
-        desde=desde,
-        hasta=hasta,
+        filtros=filtros,
+        invoice_status=invoice_status,
         customer_id=customer_id,
         payment_method=payment_method,
     )
+
+
+# Antes de /sales/{id}: si no, "counts" se tomaría como un número de venta.
+@router.get("/sales/counts", response_model=SaleCounts)
+def count_sales(empresa_id: EmpresaId, db: DbSession, filtros: Filtros):
+    return VentaService(db, empresa_id).contar(filtros)
 
 
 @router.get("/sales/{id}", response_model=Sale)

@@ -3,7 +3,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { RouterLink } from '@angular/router';
 import { ExpensesService, expenseDay } from '../../services/expenses.service';
 import { Expense, ExpensePaymentMethod } from '../../models/expense.model';
-import { distinctOptions, inAmountRange, inDateRange } from '../../../../core/utils/filter.util';
+import { pagedList } from '../../../../core/utils/paged-list';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
@@ -27,7 +27,7 @@ const PAYMENT_LABELS: Record<ExpensePaymentMethod, string> = {
 const NO_CRITERIA = {
   from: '',
   to: '',
-  category: '',
+  categoryId: '' as number | '',
   supplier: '',
   min: null as number | null,
   max: null as number | null,
@@ -51,7 +51,6 @@ export class ExpensesHistory {
   readonly categories = this.expensesService.categories;
   readonly trackById = (row: Expense): string => String(row.id);
 
-  loading = signal(true);
   busy = signal(false);
   selectedId = signal<number | null>(null);
   voiding = signal(false);
@@ -69,32 +68,30 @@ export class ExpensesHistory {
     receiptNumber: ['', Validators.maxLength(50)],
   });
 
-  selected = computed(() => this.expensesService.expenses().find((e) => e.id === this.selectedId()) ?? null);
-
   criteria = signal(NO_CRITERIA);
   hasCriteria = computed(() => this.criteria() !== NO_CRITERIA);
-  categoryNames = computed(() => distinctOptions(this.expensesService.expenses().map((e) => e.category)));
-  suppliers = computed(() => distinctOptions(this.expensesService.expenses().map((e) => e.providerName)));
 
-  visibleRows = computed(() => {
-    const c = this.criteria();
-    return this.expensesService
-      .expenses()
-      .filter(
-        (e) =>
-          inDateRange(e.date, c.from, c.to) &&
-          inAmountRange(e.total, c.min, c.max) &&
-          (!c.category || e.category === c.category) &&
-          (!c.supplier || e.providerName === c.supplier),
-      );
+  /** El servidor pagina y filtra: solo se descarga la página que se ve. */
+  readonly list = pagedList<Expense>((page, search) => {
+    const { from, to, categoryId, supplier, min, max } = this.criteria();
+    const filters = { from, to, categoryId, supplier: supplier.trim(), minTotal: min, maxTotal: max };
+    return this.expensesService.listExpenses(page, search, filters);
   });
+
+  selected = computed(() => this.list.rows().find((e) => e.id === this.selectedId()) ?? null);
 
   setCriteria(change: Partial<typeof NO_CRITERIA>): void {
     this.criteria.update((current) => ({ ...current, ...change }));
+    this.list.reset(300);
   }
 
   clearCriteria(): void {
     this.criteria.set(NO_CRITERIA);
+    this.list.reset();
+  }
+
+  #replace(saved: Expense): void {
+    this.list.rows.update((rows) => rows.map((e) => (e.id === saved.id ? saved : e)));
   }
 
   columns: DataTableColumn<Expense>[] = [
@@ -114,10 +111,7 @@ export class ExpensesHistory {
   ];
 
   constructor() {
-    this.expensesService.getExpenses().subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false),
-    });
+    this.expensesService.loadCategories().subscribe();
   }
 
   formatDate(iso: string): string {
@@ -135,7 +129,6 @@ export class ExpensesHistory {
   }
 
   startEdit(expense: Expense): void {
-    if (!this.categories().length) this.expensesService.loadCategories().subscribe();
     this.cancelVoid();
     this.editForm.reset({
       date: expenseDay(expense.date),
@@ -176,7 +169,9 @@ export class ExpensesHistory {
       next: (saved) => {
         this.busy.set(false);
         this.editing.set(false);
-        if (saved) this.toast.success('Gasto actualizado.');
+        if (!saved) return;
+        this.#replace(saved);
+        this.toast.success('Gasto actualizado.');
       },
       // El interceptor ya mostró el motivo del error.
       error: () => this.busy.set(false),
@@ -200,8 +195,9 @@ export class ExpensesHistory {
     if (this.busy() || reason.length < 3) return;
     this.busy.set(true);
     this.expensesService.voidExpense(row.id, reason).subscribe({
-      next: () => {
+      next: (voided) => {
         this.busy.set(false);
+        this.#replace(voided);
         this.cancelVoid();
         this.toast.success('Gasto anulado.');
       },

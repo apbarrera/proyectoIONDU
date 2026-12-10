@@ -14,20 +14,15 @@
     <input type="date" [ngModel]="criteria().to" (ngModelChange)="setCriteria({ to: $event })" />
   </app-form-field>
   <app-form-field label="Categoría">
-    <select [ngModel]="criteria().category" (ngModelChange)="setCriteria({ category: $event })">
-      <option value="">Todas</option>
-      @for (category of categoryNames(); track category) {
-        <option [value]="category">{{ category }}</option>
+    <select [ngModel]="criteria().categoryId" (ngModelChange)="setCriteria({ categoryId: $event })">
+      <option [ngValue]="''">Todas</option>
+      @for (cat of categories(); track cat.id) {
+        <option [ngValue]="cat.id">{{ cat.name }}</option>
       }
     </select>
   </app-form-field>
   <app-form-field label="Proveedor">
-    <select [ngModel]="criteria().supplier" (ngModelChange)="setCriteria({ supplier: $event })">
-      <option value="">Todos</option>
-      @for (supplier of suppliers(); track supplier) {
-        <option [value]="supplier">{{ supplier }}</option>
-      }
-    </select>
+    <input type="search" autocomplete="off" [ngModel]="criteria().supplier" (ngModelChange)="setCriteria({ supplier: $event })" />
   </app-form-field>
   <app-form-field label="Monto mínimo">
     <input type="number" min="0" step="0.01" [ngModel]="criteria().min" (ngModelChange)="setCriteria({ min: $event })" />
@@ -42,11 +37,15 @@
 
 <app-data-table
   [columns]="columns"
-  [rows]="visibleRows()"
+  [rows]="list.rows()"
+  [serverTotal]="list.total()"
+  [serverPage]="list.page()"
+  (pageChange)="list.go($event)"
+  [loading]="list.loading()"
   [trackBy]="trackById"
   [clickableRows]="true"
   [emptyTitle]="hasCriteria() ? 'No hay gastos con estos filtros.' : 'Todavía no se han registrado gastos.'"
-  searchPlaceholder="Buscar por proveedor, categoría…"
+  searchPlaceholder="Buscar por proveedor, categoría o descripción…"
   (rowClick)="open($event)"
 />
 

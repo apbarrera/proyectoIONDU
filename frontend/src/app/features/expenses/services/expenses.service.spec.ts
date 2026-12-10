@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { ExpensesService } from './expenses.service';
+import { Expense } from '../models/expense.model';
 
 describe('ExpensesService', () => {
   let service: ExpensesService;
@@ -38,17 +39,17 @@ describe('ExpensesService', () => {
   afterEach(() => httpMock.verify());
 
   it('descarga los gastos y los convierte al modelo del frontend', () => {
-    service.getExpenses().subscribe();
+    let listed: Expense[] = [];
+    service.listExpenses(1, '', {}).subscribe((page) => (listed = page.items));
     httpMock
       .expectOne((r) => r.url === '/api/expenses')
       .flush({ items: [expenseDto(12)], total: 1, page: 1, pageSize: 100 });
 
-    const expense = service.expenses()[0];
+    const expense = listed[0];
     expect(expense.id).toBe(12);
     expect(expense.category).toBe('Servicios');
     expect(expense.providerRuc).toBe('1790016919001');
     expect(expense.sourceType).toBe('manual');
-    expect(service.totalExpenses()).toBe(25.5);
   });
 
   it('registra un gasto sin proveedor: resuelve la categoría por nombre y no crea proveedor', () => {
@@ -77,8 +78,6 @@ describe('ExpensesService', () => {
       items: [],
     });
     req.flush(expenseDto(13));
-
-    expect(service.expenses()[0].id).toBe(13);
   });
 
   it('envía los productos comprados para sumarlos al inventario (RF-4.4)', () => {

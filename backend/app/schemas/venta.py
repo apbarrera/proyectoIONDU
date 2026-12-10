@@ -2,7 +2,8 @@
 
 import datetime as dt
 import uuid
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -102,3 +103,31 @@ class Sale(ApiModel):
     created_by_id: uuid.UUID  # usuario que registró la venta
     created_by: str | None  # su nombre en la empresa
     invoice: Invoice | None  # None: la venta todavía no se factura
+
+
+InvoiceStatusFilter = Literal["authorized", "pending", "rejected", "none"]
+InvoiceType = Literal["manual", "electronic"]
+
+
+@dataclass(frozen=True)
+class SaleFilters:
+    """Filtros del historial de ventas; los vacíos no limitan."""
+
+    desde: date | None = None
+    hasta: date | None = None
+    search: str | None = None
+    client: str | None = None
+    product: str | None = None
+    min_total: Decimal | None = None
+    max_total: Decimal | None = None
+    invoice_type: InvoiceType | None = None
+
+
+class SaleCounts(ApiModel):
+    """Cuántas ventas hay por estado de factura, con los demás filtros aplicados."""
+
+    all: int
+    authorized: int
+    pending: int
+    rejected: int
+    none: int

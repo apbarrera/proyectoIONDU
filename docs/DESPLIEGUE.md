@@ -2,17 +2,19 @@
 
 Para quien administra el servidor (el cliente). La idea es simple: **el sistema completo se levanta con un solo comando** en cualquier servidor con Docker, o desde Coolify si lo usan.
 
-## Estado actual
-
-El `docker-compose.yml` levanta tres servicios:
+## Qué se levanta
 
 | Servicio | Qué es | Público |
 |---|---|---|
 | `web` | Angular PWA servida por Nginx. Reenvía `/api/*` a `api`. | Sí (único con dominio) |
-| `api` | FastAPI con `/api/health`. Todavía sin lógica de negocio ni base de datos. | No |
-| `worker` | Proceso periódico (por ahora solo el latido que usa su healthcheck). | No |
+| `api` | FastAPI con la lógica del negocio. Salud en `/api/health`. | No |
+| `worker` | Envía las facturas al SRI y lee el correo de facturas de proveedores. | No |
 
-El frontend sigue usando datos de ejemplo (*mock*): aún no está conectado a la API.
+Fuera del servidor se necesita un **PostgreSQL** (Supabase) y un **almacenamiento S3** privado para los PDF
+(Supabase Storage u otro compatible).
+
+> El despliegue contra Supabase todavía no se ha probado de punta a punta: las migraciones y los roles se
+> han verificado con PostgreSQL 17 local y en el CI.
 
 ## Requisitos del servidor
 
@@ -26,13 +28,19 @@ El frontend sigue usando datos de ejemplo (*mock*): aún no está conectado a la
 ```bash
 git clone https://github.com/apbarrera/proyectoIONDU.git
 cd proyectoIONDU
-cp .env.example .env          # ajustar valores si hace falta
-docker compose up -d --build
+cp .env.example .env          # completar: ver "Variables de entorno"
 ```
 
-Para probar en el propio servidor o en un PC, `docker-compose.override.yml` publica el puerto 8080: abrir `http://localhost:8080`.
+Preparar la base (ver "Primera instalación") y después:
 
-**En producción hay que quitar la publicación de puertos** (usar solo `docker-compose.yml`, que usa `expose`) y poner delante un proxy inverso con HTTPS (Traefik, Caddy, Nginx Proxy Manager…) que apunte al contenedor `web`, puerto 80. Docker se salta el firewall (UFW), por eso no se publican puertos del host.
+```bash
+docker compose -f docker-compose.yml up -d --build
+```
+
+**En producción usa siempre `-f docker-compose.yml`.** Sin esa opción, Compose carga también
+`docker-compose.override.yml`, que es solo para desarrollo: publica puertos y levanta una base y un correo de
+prueba. Delante va un proxy inverso con HTTPS (Traefik, Caddy, Nginx Proxy Manager…) que apunte al
+contenedor `web`, puerto 80. Docker se salta el firewall (UFW), por eso no se publican puertos del host.
 
 ## Opción B · Coolify (recomendada)
 
@@ -51,7 +59,44 @@ Si el dominio está en Cloudflare con el proxy activado (nube naranja), usar el 
 
 ## Variables de entorno
 
-Plantilla en [`.env.example`](../.env.example). **Nunca** se suben al repositorio el archivo `.env`, ni certificados `.p12`/`.pfx`; el `.gitignore` ya los excluye.
+Plantilla en [`.env.example`](../.env.example). **Nunca** se suben al repositorio el archivo `.env`, ni
+certificados `.p12`/`.pfx`; el `.gitignore` ya los excluye.
+
+### Obligatorias
+
+Sin las cuatro conexiones, Docker Compose se detiene con un error.
+
+| Variable | Usuario de la base | Para qué |
+|---|---|---|
+| `DATABASE_URL` | `iondu_app` | Datos del negocio, con RLS |
+| `AUTH_DATABASE_URL` | `iondu_auth` | Inicio de sesión y contraseñas. Solo la recibe la API |
+| `WORKER_DATABASE_URL` | `iondu_worker` | Worker |
+| `MIGRATION_DATABASE_URL` | administrador | Migraciones y creación del primer usuario |
+| `AUTH_JWT_PRIVATE_KEY` | — | Firma de las sesiones: `docker compose -f docker-compose.yml run --rm --no-deps api python -m scripts.generar_llave_jwt` |
+| `MASTER_ENCRYPTION_KEY` | — | Cifrado de certificados y claves de correo (ver abajo) |
+
+En Supabase se usa el **Session Pooler** (puerto 5432; la conexión directa es solo IPv6), con
+`?sslmode=require`. En el pooler el usuario lleva la referencia del proyecto, por ejemplo
+`iondu_app.<ref>`:
+
+```
+postgresql+psycopg://iondu_app.<ref>:<clave>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+`APP_ENV` se deja en `production`.
+
+### Según lo que se use
+
+| Función | Variables | Si faltan |
+|---|---|---|
+| PDF de las facturas (RIDE) | `STORAGE_ENDPOINT_URL`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_BUCKET` (bucket privado) | No hay RIDE |
+| Recuperar contraseña e invitaciones | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `SMTP_FROM`, y `APP_PUBLIC_URL` con el dominio real | No se envían correos; los usuarios nuevos reciben una contraseña temporal |
+| Agente de IA | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_VISION_MODEL` (fotos), `LLM_TIMEOUT_SECONDS` | El agente responde que no está configurado |
+| Mensajes de voz | `STT_BASE_URL`, `STT_MODEL`, `STT_API_KEY` | El agente no acepta audio |
+| Demostración sin firma | `SRI_SIMULADO_EMPRESAS` | **Dejar vacía en producción**: las facturas se envían al SRI |
+
+El **correo de facturas de proveedores** no usa variables: cada empresa lo configura en la app, en
+Configuración → Correo de facturas. El worker lo revisa cada 5 minutos.
 
 ### Llave maestra (`MASTER_ENCRYPTION_KEY`) — importante
 
@@ -72,22 +117,56 @@ Cifra los certificados `.p12` de las empresas y sus contraseñas dentro de la ba
 - Reenvío de `/api/*` al contenedor `api` por la red interna (mismo origen: sin CORS).
 - Cabeceras de seguridad y healthcheck en `/healthz`.
 
-## Siguientes pasos
+## Primera instalación
 
-1. Agregar al `.env.example` las variables del SRI, IA y correo, cada una en su sprint.
-2. Crear `environment.prod.ts` con `apiUrl: '/api'` y conectar los servicios de Angular (hoy son *mock*).
-3. Esquema de base de datos con migraciones, y Supabase Auth.
-4. Conectar a Supabase por el **Session Pooler** (`*.pooler.supabase.com:5432`): la conexión directa es solo IPv6 y Docker en un VPS sale normalmente por IPv4.
-5. Guardar los `.p12` cifrados (AES-GCM) en la base, y los PDF en un almacenamiento S3 (Supabase Storage por su
-   endpoint S3: `STORAGE_ENDPOINT_URL`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` y el
-   bucket privado `STORAGE_BUCKET`): así ningún contenedor necesita volúmenes.
-   El cifrado ya está implementado (`backend/app/core/cifrado.py`); falta la columna en la base.
+Con el `.env` completo (en Coolify, desde la terminal del servicio `api`, sin el prefijo `docker compose …`):
+
+1. **Crear las tablas, los permisos y los roles:**
+   `docker compose -f docker-compose.yml run --rm --no-deps api alembic upgrade head`
+2. **Dar inicio de sesión a los roles**, una sola vez, en el editor SQL de Supabase. Cada clave distinta, de 12
+   caracteres o más y la misma que va en su conexión (`scripts.configurar_roles_locales` es solo para la base
+   local):
+
+   ```sql
+   ALTER ROLE iondu_app LOGIN PASSWORD '<clave de la API>';
+   ALTER ROLE iondu_auth LOGIN PASSWORD '<clave de autenticación>';
+   ALTER ROLE iondu_worker LOGIN PASSWORD '<clave del worker>';
+   ```
+
+3. **Crear la empresa.** Todavía no hay pantalla ni script para esto; se hace en el mismo editor SQL:
+
+   ```sql
+   INSERT INTO empresa (razon_social, ruc, correo_electronico)
+   VALUES ('<razón social>', '<RUC de 13 dígitos>', '<correo>')
+   RETURNING id_empresa;
+   ```
+
+4. **Crear el primer Administrador** (pide la contraseña sin mostrarla; `--empresa` es el id del paso 3):
+
+   ```bash
+   docker compose -f docker-compose.yml run --rm --no-deps api python -m scripts.crear_usuario \
+     --email <correo> --nombre "<nombre>" --empresa <id>
+   ```
+
+5. Levantar todo y comprobar que `https://<dominio>/api/health` responde `"database": "ok"`.
+
+## Actualizar
+
+Antes de actualizar, respaldar la base. Después:
+
+```bash
+git pull
+docker compose -f docker-compose.yml build
+docker compose -f docker-compose.yml run --rm --no-deps api alembic upgrade head
+docker compose -f docker-compose.yml up -d
+```
+
+Las migraciones **no se aplican solas** al desplegar. Si una versión añade variables, revisar `.env.example`.
 
 ## Comandos útiles
 
 ```bash
-docker compose ps                  # estado y salud de los servicios
-docker compose logs -f web         # logs en vivo
-docker compose up -d --build       # actualizar tras un git pull
-docker compose down                # detener todo
+docker compose -f docker-compose.yml ps             # estado y salud de los servicios
+docker compose -f docker-compose.yml logs -f api    # logs en vivo (api, worker o web)
+docker compose -f docker-compose.yml down           # detener todo
 ```

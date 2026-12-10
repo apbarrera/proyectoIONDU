@@ -710,7 +710,7 @@ salida y ajuste por conteo, este último solo del Administrador); los límites d
 | ✅ | `POST /api/ai/messages` | Cuerpo `{ "text" }` (máx. 2000 caracteres). Interpreta el mensaje | `200` con `AiReply` |
 | ✅ | `POST /api/ai/images` | `multipart/form-data`: `image` (JPG, PNG o WEBP, máx. 8 MB) y `text` opcional (máx. 500, indicación que acompaña la foto). La foto se reduce a 1280 px y se procesa en memoria: **no se guarda** | `200` con `AiReply` |
 | ✅ | `POST /api/ai/audio` | `multipart/form-data`: `audio` (WebM/Opus, Ogg, MP4/M4A, WAV o MP3; máx. 5 MB). Se transcribe en español y sigue igual que un texto; la respuesta trae además `transcript` (lo que se entendió). El audio **no se guarda** | `200` con `AiReply` |
-| ✅ | `POST /api/ai/actions/{id}/confirm` | Ejecuta la propuesta. Cuerpo opcional con correcciones: gasto (`total`, `ivaAmount`, `categoryId`, `description`, `paymentMethod`, `date`) o inventario (`quantity`: cantidad, o stock contado en un ajuste) | `200` con `{ "actionId", "status": "confirmado" \| "corregido", "expenseId", "movementId" }` |
+| ✅ | `POST /api/ai/actions/{id}/confirm` | Ejecuta la propuesta. Cuerpo opcional con correcciones: gasto (`total`, `ivaAmount`, `categoryId`, `description`, `paymentMethod`, `date`) o inventario (`quantity`: cantidad, o stock contado en un ajuste), cambio de gasto (los mismos campos que un gasto) o producto (`name`, `salePrice`, `cost`, `minStock`, `categoryId`, `quantity` = stock inicial) | `200` con `{ "actionId", "status": "confirmado" \| "corregido", "expenseId", "movementId", "productId" }` |
 | ✅ | `POST /api/ai/actions/{id}/cancel` | Descarta la propuesta | `204` |
 | ✅ | `GET /api/ai/actions` | Historial de la empresa (RF-6.13), del más reciente al más antiguo; `page`, `pageSize` | `200` con `Page<AiAction>` |
 
@@ -731,6 +731,10 @@ Objeto `AiReply` (con propuesta; sin propuesta, `actionId` y `proposal` son `nul
   }
 }
 ```
+
+**Modificar un gasto (RF-6.5):** `proposal.type = "expense_change"` con `proposal.expenseChange` (`expenseId`, `total`, `categoryId`, `categoryName`, `description`, `paymentMethod`, `date` y `changes`: lista de `{ field, before, after }`). Solo cambia lo que el mensaje respalda; al agente se le muestran los 20 gastos más recientes sin anular. No aplica a fotos.
+
+**Crear o actualizar un producto (RF-4.5 y RF-6.6):** `proposal.type = "product"` con `proposal.product` (`productId`, `null` si se creará; `name`, `categoryId`, `categoryName`, `unit`, `salePrice`, `cost`, `minStock`, `initialStock`, `changes`). Los precios y cantidades que no estén escritos en el mensaje quedan en 0. Al crear, el código interno se asigna como `IA-0001`, `IA-0002`… y se necesita al menos una categoría de producto. Las existencias de un producto que ya existe se cambian con un movimiento de inventario.
 
 Compra (RF-6.8): si un texto o audio habla de un gasto y de las unidades compradas de un producto del catálogo
 ("Compré 5 unidades de café por $12,50"), la propuesta de gasto trae además `expense.purchase`

@@ -26,6 +26,12 @@ from app.services.consumo_ia import ConsumoIAService
 router = APIRouter(prefix="/ai", tags=["Agente IA"])
 
 ActionId = Annotated[int, Path(gt=0)]
+# Lo que puede guardar una confirmación: entidad de auditoría y nombre para el detalle.
+ENTIDADES = {
+    "expense_id": ("gasto", "Gasto"),
+    "movement_id": ("movimiento_inventario", "Movimiento de inventario"),
+    "product_id": ("producto", "Producto"),
+}
 
 
 def get_modelo() -> ModeloLenguaje | None:
@@ -137,25 +143,20 @@ def confirm_action(
     db: DbSession,
     auditor: AuditorActual,
 ):
-    accion, id_gasto, id_movimiento = _servicio(db, contexto).confirmar(id, datos)
+    accion, guardado = _servicio(db, contexto).confirmar(id, datos)
     estado = ESTADOS_API[accion.estado]
     corregido = estado == "corregido"
     instruccion = accion.instruccion_recibida[:200]
-    if id_gasto is not None:
-        hecho, entidad, id_entidad = f"Gasto #{id_gasto}", "gasto", id_gasto
-    else:
-        hecho, entidad = f"Movimiento de inventario #{id_movimiento}", "movimiento_inventario"
-        id_entidad = id_movimiento
+    clave, id_entidad = next(iter(guardado.items()))
+    entidad, nombre = ENTIDADES[clave]
     auditor.registrar(
         "ia",
         "Corrigió y confirmó propuesta de IA" if corregido else "Confirmó propuesta de IA",
-        f"{hecho} registrado desde el agente. Instrucción: «{instruccion}»",
+        f"{nombre} #{id_entidad} guardado desde el agente. Instrucción: «{instruccion}»",
         entidad=entidad,
         id_entidad=id_entidad,
     )
-    return AiConfirmResult(
-        action_id=id, status=estado, expense_id=id_gasto, movement_id=id_movimiento
-    )
+    return AiConfirmResult(action_id=id, status=estado, **guardado)
 
 
 @router.post("/actions/{id}/cancel", status_code=204)

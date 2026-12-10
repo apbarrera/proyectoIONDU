@@ -35,24 +35,51 @@ from app.ia.agente import (
     prompt_imagen,
     prompt_sistema,
 )
+from app.ia.agente_catalogo import (
+    GUARDAR_PRODUCTO,
+    MODIFICAR_GASTO,
+    GastoRegistrado,
+    ProductoExistente,
+    PropuestaCambioGasto,
+    PropuestaProducto,
+    ampliar_esquema,
+    interpretar_cambio_gasto,
+    interpretar_producto,
+    prompt_catalogo,
+)
 from app.ia.cliente import ModeloLenguaje, RespuestaModelo
 from app.ia.voz import Transcriptor, detectar_formato
-from app.models import AccionIA, ConsumoTokens, Empresa, Producto, Usuario, UsuarioEmpresa
+from app.models import (
+    AccionIA,
+    CategoriaGasto,
+    CategoriaProducto,
+    ConsumoTokens,
+    Empresa,
+    Gasto,
+    Producto,
+    Usuario,
+    UsuarioEmpresa,
+)
 from app.schemas.agente_ia import (
     AiAction,
+    AiChange,
     AiConfirm,
+    AiExpenseChangeProposal,
     AiExpenseProposal,
     AiInventoryProposal,
+    AiProductProposal,
     AiProposal,
     AiPurchase,
     AiReply,
 )
 from app.schemas.common import Page
-from app.schemas.gasto import ExpenseCreate, ExpenseItem
+from app.schemas.gasto import ExpenseCreate, ExpenseItem, ExpenseUpdate
 from app.schemas.inventario import AdjustmentCreate, MovementCreate
+from app.schemas.producto import ProductCreate, ProductUpdate
 from app.services.consumo_ia import ConsumoIAService
 from app.services.gasto import CategoriaGastoService, GastoService
 from app.services.inventario import InventarioService
+from app.services.producto import CategoriaProductoService, ProductoService
 
 ZONA = ZoneInfo(TIMEZONE)
 PENDIENTE = "PENDIENTE"
@@ -69,10 +96,22 @@ ESTADOS_API = {
 }
 # Productos que se le muestran al modelo (los activos de la empresa, por nombre).
 MAX_PRODUCTOS = 300
+# Gastos recientes que se le muestran para poder corregirlos (RF-6.5).
+MAX_GASTOS = 20
+TIPOS_DE_PROPUESTA = (
+    ("propuesta", PropuestaGasto),
+    ("propuesta_inventario", PropuestaInventario),
+    ("propuesta_cambio_gasto", PropuestaCambioGasto),
+    ("propuesta_producto", PropuestaProducto),
+)
 SOLO_ADMIN_AJUSTA = (
     "Los ajustes por conteo físico los confirma un Administrador. Si llegó o salió "
     "mercadería, dímelo como entrada o salida."
 )
+
+
+def _cambios_api(cambios) -> list[AiChange]:
+    return [AiChange(field=c.campo, before=c.antes, after=c.despues) for c in cambios]
 
 
 class ServicioAgente:
@@ -99,14 +138,38 @@ class ServicioAgente:
         categorias = self._categorias()
         productos = self._productos()
         hoy = datetime.now(ZONA).date()
+        gastos = self._gastos()
+        categorias_producto = list(self._categorias_producto())
+        sistema = prompt_sistema(list(categorias), productos, hoy) + prompt_catalogo(
+            gastos, categorias_producto
+        )
         respuesta = self.modelo.completar_json(
             [
-                {"role": "system", "content": prompt_sistema(list(categorias), productos, hoy)},
+                {"role": "system", "content": sistema},
                 {"role": "user", "content": texto},
             ],
-            esquema(list(categorias), productos),
+            ampliar_esquema(
+                esquema(list(categorias), productos),
+                list(categorias),
+                gastos,
+                productos,
+                categorias_producto,
+            ),
         )
-        interpretacion = interpretar(respuesta.datos, list(categorias), hoy, productos, texto)
+        accion = respuesta.datos.get("accion")
+        if accion == MODIFICAR_GASTO:
+            interpretacion = interpretar_cambio_gasto(
+                respuesta.datos.get("cambio_gasto"), gastos, list(categorias), hoy, texto
+            )
+        elif accion == GUARDAR_PRODUCTO:
+            interpretacion = interpretar_producto(
+                respuesta.datos.get("producto_datos"),
+                self._productos_existentes(),
+                categorias_producto,
+                texto,
+            )
+        else:
+            interpretacion = interpretar(respuesta.datos, list(categorias), hoy, productos, texto)
         return self._proponer(respuesta, interpretacion, categorias, instruccion or texto, extra)
 
     def interpretar_voz(self, audio: bytes, transcriptor: Transcriptor | None) -> AiReply:
@@ -139,8 +202,12 @@ class ServicioAgente:
         productos = self._productos()
         hoy = datetime.now(ZONA).date()
         empresa = self.db.get(Empresa, self.empresa_id)
-        sistema = prompt_sistema(list(categorias), productos, hoy, con_imagen=True) + prompt_imagen(
-            empresa.razon_social, empresa.ruc
+        categorias_producto = list(self._categorias_producto())
+        # Con una foto no se modifican gastos: solo se registra o se crea un producto.
+        sistema = (
+            prompt_sistema(list(categorias), productos, hoy, con_imagen=True)
+            + prompt_catalogo([], categorias_producto)
+            + prompt_imagen(empresa.razon_social, empresa.ruc)
         )
         indicacion = texto or "Interpreta esta imagen."
         respuesta = self.modelo.completar_json(
@@ -154,11 +221,26 @@ class ServicioAgente:
                     ],
                 },
             ],
-            esquema(list(categorias), productos, con_lectura=True),
+            ampliar_esquema(
+                esquema(list(categorias), productos, con_lectura=True),
+                list(categorias),
+                [],
+                productos,
+                categorias_producto,
+            ),
         )
         interpretacion, lectura = interpretar_imagen(
             respuesta.datos, list(categorias), hoy, productos, texto
         )
+        datos = respuesta.datos
+        es_producto = datos.get("accion") == GUARDAR_PRODUCTO
+        if es_producto and datos.get("tipo_imagen") != "otra_cosa":
+            interpretacion = interpretar_producto(
+                datos.get("producto_datos"),
+                self._productos_existentes(),
+                categorias_producto,
+                f"{texto or ''} {lectura}",
+            )
         return self._proponer(
             respuesta,
             interpretacion,
@@ -201,23 +283,30 @@ class ServicioAgente:
         if inventario and inventario.tipo == "ajuste" and not self.es_administrador:
             interpretacion = Interpretacion("aclaracion", SOLO_ADMIN_AJUSTA)
 
-        gasto, inventario = interpretacion.gasto, interpretacion.inventario
-        hay_propuesta = gasto is not None or inventario is not None
+        por_clave = {
+            "propuesta": interpretacion.gasto,
+            "propuesta_inventario": interpretacion.inventario,
+            "propuesta_cambio_gasto": interpretacion.cambio_gasto,
+            "propuesta_producto": interpretacion.producto,
+        }
+        propuesta = next((p for p in por_clave.values() if p is not None), None)
+        hay_propuesta = propuesta is not None
+        tipos = {
+            "propuesta": "registrar_gasto",
+            "propuesta_inventario": "movimiento_inventario",
+            "propuesta_cambio_gasto": MODIFICAR_GASTO,
+            "propuesta_producto": GUARDAR_PRODUCTO,
+        }
         accion = AccionIA(
             id_empresa=self.empresa_id,
             id_usuario=self.usuario_id,
-            tipo_accion=(
-                "registrar_gasto"
-                if gasto
-                else "movimiento_inventario"
-                if inventario
-                else interpretacion.tipo
+            tipo_accion=next(
+                (tipos[c] for c, p in por_clave.items() if p is not None), interpretacion.tipo
             ),
             instruccion_recibida=instruccion,
             payload_json={
                 "respuesta": interpretacion.respuesta,
-                "propuesta": gasto.como_json() if gasto else None,
-                "propuesta_inventario": inventario.como_json() if inventario else None,
+                **{c: p.como_json() if p else None for c, p in por_clave.items()},
                 "modelo": respuesta.modelo,
                 **(extra or {}),
             },
@@ -229,20 +318,94 @@ class ServicioAgente:
         return AiReply(
             action_id=accion.id_accion_ia if hay_propuesta else None,
             reply=interpretacion.respuesta,
-            proposal=self._propuesta_api(gasto, inventario, categorias) if hay_propuesta else None,
+            proposal=self._propuesta_api(propuesta, categorias) if hay_propuesta else None,
         )
 
     # ---------- Confirmar y cancelar ----------
-    def confirmar(
-        self, id_accion: int, correcciones: AiConfirm
-    ) -> tuple[AccionIA, int | None, int | None]:
-        """Ejecuta la propuesta. Devuelve la acción, el id del gasto y el del movimiento."""
+    def confirmar(self, id_accion: int, correcciones: AiConfirm) -> tuple[AccionIA, dict[str, int]]:
+        """Ejecuta la propuesta. Devuelve la acción y el id de lo que se guardó, con la
+        clave `expense_id`, `movement_id` o `product_id`."""
         accion = self._pendiente(id_accion)
         cambios = correcciones.model_dump(exclude_unset=True, exclude_none=True)
         datos = accion.payload_json
         if datos.get("propuesta_inventario"):
-            return accion, None, self._confirmar_inventario(accion, datos, cambios)
-        return accion, self._confirmar_gasto(accion, datos, cambios), None
+            return accion, {"movement_id": self._confirmar_inventario(accion, datos, cambios)}
+        if datos.get("propuesta_cambio_gasto"):
+            return accion, {"expense_id": self._confirmar_cambio_gasto(accion, datos, cambios)}
+        if datos.get("propuesta_producto"):
+            return accion, {"product_id": self._confirmar_producto(accion, datos, cambios)}
+        return accion, {"expense_id": self._confirmar_gasto(accion, datos, cambios)}
+
+    def _confirmar_cambio_gasto(self, accion: AccionIA, datos: dict, cambios: dict) -> int:
+        propuesta = PropuestaCambioGasto.desde_json(datos["propuesta_cambio_gasto"])
+        categorias = self._categorias()
+        # Solo se escribe lo que la propuesta cambia o lo que el usuario corrigió.
+        valores: dict = {}
+        if "categoria" in propuesta.campos:
+            valores["category_id"] = categorias.get(propuesta.categoria)
+        for campo, nombre in (
+            ("total", "total"),
+            ("descripcion", "description"),
+            ("metodo_pago", "payment_method"),
+            ("fecha", "date"),
+        ):
+            if campo in propuesta.campos:
+                valores[nombre] = getattr(propuesta, campo)
+        permitidos = ("category_id", "total", "iva_amount", "description", "payment_method", "date")
+        valores.update({c: v for c, v in cambios.items() if c in permitidos})
+        if "category_id" in valores and valores["category_id"] not in categorias.values():
+            raise UnprocessableError("La categoría no existe.", code="CATEGORY_NOT_FOUND")
+        if "date" in valores:
+            valores["date"] = datetime.combine(valores["date"], time(12, 0), ZONA)
+
+        accion.estado = CORREGIDO if cambios else CONFIRMADO
+        GastoService(self.db, self.empresa_id).actualizar(
+            propuesta.id_gasto, ExpenseUpdate(**valores)
+        )
+        accion.payload_json = {**datos, "id_gasto": propuesta.id_gasto}
+        self.db.commit()
+        return propuesta.id_gasto
+
+    def _confirmar_producto(self, accion: AccionIA, datos: dict, cambios: dict) -> int:
+        propuesta = PropuestaProducto.desde_json(datos["propuesta_producto"])
+        servicio = ProductoService(self.db, self.empresa_id)
+        categorias = self._categorias_producto()
+        accion.estado = CORREGIDO if cambios else CONFIRMADO
+
+        if propuesta.id_producto is None:
+            minimo = cambios.get("min_stock", propuesta.stock_minimo)
+            id_categoria = cambios.get("category_id") or categorias.get(propuesta.categoria, 0)
+            producto = servicio.crear(
+                ProductCreate(
+                    sku=self._codigo_libre(),
+                    name=cambios.get("name", propuesta.nombre),
+                    category_id=id_categoria,
+                    type=propuesta.tipo,
+                    unit=propuesta.unidad,
+                    sale_price=cambios.get("sale_price", propuesta.precio_venta),
+                    cost=cambios.get("cost", propuesta.costo),
+                    current_stock=cambios.get("quantity", propuesta.stock_inicial),
+                    min_stock=minimo,
+                )
+            )
+        else:
+            valores = {
+                nombre: getattr(propuesta, campo)
+                for campo, nombre in (
+                    ("nombre", "name"),
+                    ("precio_venta", "sale_price"),
+                    ("costo", "cost"),
+                    ("stock_minimo", "min_stock"),
+                )
+                if campo in propuesta.campos
+            }
+            permitidos = ("name", "sale_price", "cost", "min_stock")
+            valores.update({c: v for c, v in cambios.items() if c in permitidos})
+            producto = servicio.actualizar(propuesta.id_producto, ProductUpdate(**valores))
+
+        accion.payload_json = {**datos, "id_producto": producto.id}
+        self.db.commit()
+        return producto.id
 
     def _confirmar_gasto(self, accion: AccionIA, datos: dict, cambios: dict) -> int:
         propuesta = PropuestaGasto.desde_json(datos["propuesta"])
@@ -348,13 +511,9 @@ class ServicioAgente:
         items = []
         for accion, nombre, email in filas:
             datos = accion.payload_json or {}
-            gasto = (
-                PropuestaGasto.desde_json(datos["propuesta"]) if datos.get("propuesta") else None
-            )
-            inventario = (
-                PropuestaInventario.desde_json(datos["propuesta_inventario"])
-                if datos.get("propuesta_inventario")
-                else None
+            propuesta = next(
+                (tipo.desde_json(datos[c]) for c, tipo in TIPOS_DE_PROPUESTA if datos.get(c)),
+                None,
             )
             items.append(
                 AiAction(
@@ -363,14 +522,11 @@ class ServicioAgente:
                     user_name=nombre or email or "Usuario",
                     instruction=accion.instruccion_recibida,
                     reply=datos.get("respuesta", ""),
-                    proposal=(
-                        self._propuesta_api(gasto, inventario, categorias)
-                        if gasto or inventario
-                        else None
-                    ),
+                    proposal=(self._propuesta_api(propuesta, categorias) if propuesta else None),
                     status=ESTADOS_API.get(accion.estado, "sin_propuesta"),
                     expense_id=datos.get("id_gasto"),
                     movement_id=datos.get("id_movimiento"),
+                    product_id=datos.get("id_producto"),
                     input_type=datos.get("entrada", "texto"),
                 )
             )
@@ -395,6 +551,63 @@ class ServicioAgente:
         ).all()
         return [ProductoDisponible(*fila) for fila in filas]
 
+    def _productos_existentes(self) -> list[ProductoExistente]:
+        filas = self.db.execute(
+            select(
+                Producto.id_producto,
+                Producto.nombre,
+                Producto.codigo_principal,
+                CategoriaProducto.nombre,
+                Producto.unidad_medida,
+                Producto.precio_venta,
+                Producto.precio_compra,
+                Producto.stock_minimo,
+            )
+            .join(
+                CategoriaProducto,
+                CategoriaProducto.id_categoria_producto == Producto.id_categoria_producto,
+            )
+            .where(Producto.id_empresa == self.empresa_id, Producto.activo.is_(True))
+            .order_by(Producto.nombre)
+            .limit(MAX_PRODUCTOS)
+        ).all()
+        return [ProductoExistente(*fila) for fila in filas]
+
+    def _categorias_producto(self) -> dict[str, int]:
+        return {c.name: c.id for c in CategoriaProductoService(self.db, self.empresa_id).listar()}
+
+    def _gastos(self) -> list[GastoRegistrado]:
+        filas = self.db.execute(
+            select(Gasto, CategoriaGasto.nombre)
+            .join(CategoriaGasto, CategoriaGasto.id_categoria_gasto == Gasto.id_categoria_gasto)
+            .where(Gasto.id_empresa == self.empresa_id, Gasto.estado != "ANULADO")
+            .order_by(Gasto.fecha.desc(), Gasto.id_gasto.desc())
+            .limit(MAX_GASTOS)
+        ).all()
+        return [
+            GastoRegistrado(
+                id=g.id_gasto,
+                total=g.monto,
+                categoria=categoria,
+                descripcion=g.concepto,
+                metodo_pago=g.metodo_pago.lower(),
+                fecha=g.fecha.astimezone(ZONA).date(),
+            )
+            for g, categoria in filas
+        ]
+
+    def _codigo_libre(self) -> str:
+        """Código interno para un producto creado por el agente: IA-0001, IA-0002..."""
+        usados = set(
+            self.db.scalars(
+                select(Producto.codigo_principal).where(Producto.id_empresa == self.empresa_id)
+            )
+        )
+        numero = 1
+        while f"IA-{numero:04d}" in usados:
+            numero += 1
+        return f"IA-{numero:04d}"
+
     def _pendiente(self, id_accion: int) -> AccionIA:
         accion = self.db.scalar(
             select(AccionIA)
@@ -409,13 +622,41 @@ class ServicioAgente:
             )
         return accion
 
-    @staticmethod
-    def _propuesta_api(
-        gasto: PropuestaGasto | None,
-        inventario: PropuestaInventario | None,
-        categorias: dict[str, int],
-    ) -> AiProposal:
-        if inventario is not None:
+    def _propuesta_api(self, propuesta, categorias: dict[str, int]) -> AiProposal:
+        if isinstance(propuesta, PropuestaCambioGasto):
+            return AiProposal(
+                type="expense_change",
+                summary=propuesta.resumen(),
+                expense_change=AiExpenseChangeProposal(
+                    expense_id=propuesta.id_gasto,
+                    total=propuesta.total,
+                    category_id=categorias.get(propuesta.categoria, 0),
+                    category_name=propuesta.categoria,
+                    description=propuesta.descripcion,
+                    payment_method=propuesta.metodo_pago,
+                    date=propuesta.fecha,
+                    changes=_cambios_api(propuesta.cambios),
+                ),
+            )
+        if isinstance(propuesta, PropuestaProducto):
+            return AiProposal(
+                type="product",
+                summary=propuesta.resumen(),
+                product=AiProductProposal(
+                    product_id=propuesta.id_producto,
+                    name=propuesta.nombre,
+                    category_id=self._categorias_producto().get(propuesta.categoria, 0),
+                    category_name=propuesta.categoria,
+                    unit=propuesta.unidad,
+                    sale_price=propuesta.precio_venta,
+                    cost=propuesta.costo,
+                    min_stock=propuesta.stock_minimo,
+                    initial_stock=propuesta.stock_inicial,
+                    changes=_cambios_api(propuesta.cambios),
+                ),
+            )
+        if isinstance(propuesta, PropuestaInventario):
+            inventario = propuesta
             return AiProposal(
                 type="inventory",
                 summary=inventario.resumen(),
@@ -430,6 +671,7 @@ class ServicioAgente:
                     reason=inventario.motivo,
                 ),
             )
+        gasto = propuesta
         compra = gasto.compra
         return AiProposal(
             type="expense",

@@ -72,11 +72,47 @@ class AiInventoryProposal(ApiModel):
     reason: str
 
 
+class AiChange(ApiModel):
+    field: str  # nombre para mostrar: "Monto", "Precio de venta"...
+    before: str
+    after: str
+
+
+class AiExpenseChangeProposal(ApiModel):
+    """El gasto ya registrado, tal como quedaría (RF-6.5)."""
+
+    expense_id: int
+    total: Amount
+    category_id: int
+    category_name: str
+    description: str
+    payment_method: ExpensePaymentMethod
+    date: dt.date
+    changes: list[AiChange]
+
+
+class AiProductProposal(ApiModel):
+    """Producto nuevo, o los datos que cambian de uno existente (RF-4.5 y RF-6.6)."""
+
+    product_id: int | None  # None: se creará
+    name: str
+    category_id: int
+    category_name: str
+    unit: str
+    sale_price: Amount
+    cost: Amount
+    min_stock: SignedQuantity | None
+    initial_stock: SignedQuantity
+    changes: list[AiChange]
+
+
 class AiProposal(ApiModel):
-    type: Literal["expense", "inventory"]
+    type: Literal["expense", "inventory", "expense_change", "product"]
     summary: str
     expense: AiExpenseProposal | None = None
     inventory: AiInventoryProposal | None = None
+    expense_change: AiExpenseChangeProposal | None = None
+    product: AiProductProposal | None = None
 
 
 class AiReply(ApiModel):
@@ -100,6 +136,11 @@ class AiConfirm(ApiInput):
     date: dt.date | None = None
     # Movimientos de inventario o compra: cantidad (o stock contado en un ajuste).
     quantity: Decimal | None = Field(default=None, ge=0, le=1000000, decimal_places=4)
+    # Productos.
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    sale_price: Amount | None = None
+    cost: Amount | None = None
+    min_stock: Amount | None = None
 
 
 class AiConfirmResult(ApiModel):
@@ -107,6 +148,7 @@ class AiConfirmResult(ApiModel):
     status: AiActionStatus
     expense_id: int | None = None
     movement_id: int | None = None
+    product_id: int | None = None
 
 
 class AiAction(ApiModel):
@@ -121,4 +163,5 @@ class AiAction(ApiModel):
     status: AiActionStatus
     expense_id: int | None
     movement_id: int | None
+    product_id: int | None = None
     input_type: Literal["texto", "imagen", "voz"] = "texto"

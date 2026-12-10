@@ -42,6 +42,9 @@ export class ProposalCard {
   editedAmount = signal(0);
   editedCategoryId = signal(0);
   editedQuantity = signal(0);
+  editedName = signal('');
+  editedSalePrice = signal(0);
+  editedCost = signal(0);
 
   isPending = computed(() => this.interaction().result === 'pendiente');
 
@@ -57,13 +60,38 @@ export class ProposalCard {
     if (proposal.inventory) {
       this.editedQuantity.set(proposal.inventory.quantity);
     }
+    if (proposal.expenseChange) {
+      this.editedAmount.set(proposal.expenseChange.total);
+      this.editedCategoryId.set(proposal.expenseChange.categoryId);
+      if (!this.expenses.categories().length) this.expenses.loadCategories().subscribe();
+    }
+    if (proposal.product) {
+      this.editedName.set(proposal.product.name);
+      this.editedSalePrice.set(proposal.product.salePrice);
+      this.editedCost.set(proposal.product.cost);
+      this.editedQuantity.set(proposal.product.initialStock);
+    }
     this.editing.set(true);
   }
 
   confirm(): void {
-    const { expense, inventory } = this.interaction().proposal ?? {};
+    const { expense, inventory, expenseChange, product } = this.interaction().proposal ?? {};
     let corrections: AiProposalCorrections | undefined;
-    if (this.editing() && expense) {
+    if (this.editing() && expenseChange) {
+      corrections = {
+        ...(this.editedAmount() !== expenseChange.total ? { amount: this.editedAmount() } : {}),
+        ...(this.editedCategoryId() !== expenseChange.categoryId ? { categoryId: this.editedCategoryId() } : {}),
+      };
+    } else if (this.editing() && product) {
+      corrections = {
+        ...(this.editedName().trim() !== product.name ? { name: this.editedName().trim() } : {}),
+        ...(this.editedSalePrice() !== product.salePrice ? { salePrice: this.editedSalePrice() } : {}),
+        ...(this.editedCost() !== product.cost ? { cost: this.editedCost() } : {}),
+        ...(product.productId === null && this.editedQuantity() !== product.initialStock
+          ? { quantity: this.editedQuantity() }
+          : {}),
+      };
+    } else if (this.editing() && expense) {
       corrections = {
         ...(this.editedAmount() !== expense.amount ? { amount: this.editedAmount() } : {}),
         ...(this.editedCategoryId() !== expense.categoryId ? { categoryId: this.editedCategoryId() } : {}),

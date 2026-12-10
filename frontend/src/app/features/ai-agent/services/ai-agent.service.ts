@@ -16,12 +16,17 @@ import {
   AiProposalCorrections,
   AiInventoryProposal,
   AiPurchase,
+  AiExpenseChange,
+  AiProductProposal,
+  AiProposalType,
 } from '../models/ai-message.model';
 
 interface AiProposalDto {
-  type: 'expense' | 'inventory';
+  type: AiProposalType;
   summary: string;
   inventory?: AiInventoryProposal;
+  expenseChange?: AiExpenseChange;
+  product?: AiProductProposal;
   expense?: {
     total: number;
     ivaAmount: number;
@@ -179,10 +184,9 @@ export class AiAgentService {
 
   /** Confirma la propuesta; con `corrections`, queda como "corregida" (RF-6.10). */
   confirmProposal(interactionId: number, corrections?: AiProposalCorrections): void {
-    const body: Record<string, number> = {};
-    if (corrections?.amount !== undefined) body['total'] = corrections.amount;
-    if (corrections?.categoryId !== undefined) body['categoryId'] = corrections.categoryId;
-    if (corrections?.quantity !== undefined) body['quantity'] = corrections.quantity;
+    // En la API el monto se llama `total`; el resto conserva su nombre.
+    const { amount, ...rest } = corrections ?? {};
+    const body = { ...(amount !== undefined ? { total: amount } : {}), ...rest };
 
     this.http
       .post<{ status: AiInteractionResult; expenseId: number | null; movementId: number | null }>(
@@ -249,8 +253,17 @@ export class AiAgentService {
 }
 
 function toProposal(id: number, dto: AiProposalDto): AiProposal {
-  if (dto.type === 'inventory' && dto.inventory) {
-    return { id, type: 'inventory', summary: dto.summary, inventory: dto.inventory };
+  if (dto.type !== 'expense') {
+    // Salvo el gasto nuevo, la propuesta llega con los mismos nombres que usa la pantalla.
+    const { type, summary, inventory, expenseChange, product } = dto;
+    return {
+      id,
+      type,
+      summary,
+      ...(inventory ? { inventory } : {}),
+      ...(expenseChange ? { expenseChange } : {}),
+      ...(product ? { product } : {}),
+    };
   }
   const expense = dto.expense!;
   return {

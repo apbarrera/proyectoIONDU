@@ -235,6 +235,9 @@ class Interpretacion:
     respuesta: str
     gasto: PropuestaGasto | None = None
     inventario: PropuestaInventario | None = None
+    # Las arma `app.ia.agente_catalogo`.
+    cambio_gasto: Any = None
+    producto: Any = None
 
 
 def _texto_corto(maximo: int) -> dict[str, Any]:

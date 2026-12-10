@@ -1,6 +1,6 @@
 export type AiAttachmentType = 'image' | 'audio';
 export type AiInputType = 'texto' | 'imagen' | 'voz';
-export type AiProposalType = 'expense' | 'inventory';
+export type AiProposalType = 'expense' | 'inventory' | 'expense_change' | 'product';
 export type AiInteractionResult = 'pendiente' | 'confirmado' | 'corregido' | 'cancelado' | 'sin_propuesta';
 
 export interface AiAttachment {
@@ -54,12 +54,32 @@ export interface AiInventoryProposal {
   reason: string;
 }
 
+/** Gasto ya registrado, tal como quedaría. */
+export interface AiExpenseChange {
+  expenseId: number;
+  total: number;
+  categoryId: number;
+  categoryName: string;
+}
+
+/** Producto nuevo (`productId` null) o cambios a uno existente. */
+export interface AiProductProposal {
+  productId: number | null;
+  name: string;
+  unit: string;
+  salePrice: number;
+  cost: number;
+  initialStock: number;
+}
+
 export interface AiProposal {
   id: number;
   type: AiProposalType;
   summary: string;
   expense?: AiExpenseProposal;
   inventory?: AiInventoryProposal;
+  expenseChange?: AiExpenseChange;
+  product?: AiProductProposal;
 }
 
 export interface AiInteraction {
@@ -82,4 +102,8 @@ export interface AiProposalCorrections {
   categoryId?: number;
   /** Inventario: cantidad (o stock contado en un ajuste). */
   quantity?: number;
+  /** Productos. */
+  name?: string;
+  salePrice?: number;
+  cost?: number;
 }

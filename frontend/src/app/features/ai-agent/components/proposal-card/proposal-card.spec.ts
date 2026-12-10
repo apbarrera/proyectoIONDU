@@ -106,6 +106,28 @@ describe('ProposalCard', () => {
     request.flush({ actionId: 32, status: 'corregido', expenseId: 7 });
   });
 
+  it('en un producto nuevo corrige precio y stock inicial', () => {
+    fixture.componentRef.setInput('interaction', {
+      ...INTERACTION,
+      id: 40,
+      proposal: {
+        id: 40,
+        type: 'product',
+        summary: 'Producto nuevo «Té verde».',
+        product: { productId: null, name: 'Té verde', unit: 'UNIDAD', salePrice: 2, cost: 1, initialStock: 12 },
+      },
+    });
+    component.startEdit();
+    component.editedSalePrice.set(2.5);
+    component.editedQuantity.set(10);
+
+    component.confirm();
+
+    const request = http.expectOne('/api/ai/actions/40/confirm');
+    expect(request.request.body).toEqual({ salePrice: 2.5, quantity: 10 });
+    request.flush({ actionId: 40, status: 'corregido', productId: 9 });
+  });
+
   it('en inventario corrige la cantidad', () => {
     fixture.componentRef.setInput('interaction', {
       ...INTERACTION,

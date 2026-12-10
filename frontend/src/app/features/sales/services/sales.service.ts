@@ -12,6 +12,8 @@ interface SaleItemDto {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  discount?: number;
+  vatPercentageCode?: string;
 }
 
 interface SaleDto {
@@ -43,10 +45,10 @@ interface SalePageDto {
 export interface NewSaleInput {
   /** `null` = consumidor final. */
   customerId: number | null;
-  items: (
+  items: ((
     | { productId: number; quantity: number }
     | { description: string; quantity: number; unitPrice: number; vatPercentageCode: string }
-  )[];
+  ) & { discount?: number })[];
   paymentMethod: PaymentMethod;
   observation?: string;
   /** `AAAA-MM-DD`; vacío = ahora. */
@@ -86,18 +88,31 @@ export class SalesService {
 
   /** Registra la venta: el backend descuenta el stock y guarda el movimiento en una sola transacción. */
   createSale(input: NewSaleInput): Observable<Sale> {
-    const body = {
+    return this.http.post<SaleDto>(this.baseUrl, this.toBody(input)).pipe(
+      map((dto) => this.toSale(dto)),
+      tap((sale) => this.#sales.update((list) => [sale, ...list])),
+    );
+  }
+
+  getSale(id: number): Observable<Sale> {
+    return this.http.get<SaleDto>(`${this.baseUrl}/${encodeURIComponent(id)}`).pipe(map((dto) => this.toSale(dto)));
+  }
+
+  /** Corrige la venta (solo Administrador): el backend anula la original y registra esta. */
+  correctSale(id: number, input: NewSaleInput, reason: string): Observable<Sale> {
+    return this.http
+      .post<SaleDto>(`${this.baseUrl}/${encodeURIComponent(id)}/correct`, { ...this.toBody(input), reason: reason.trim() })
+      .pipe(map((dto) => this.toSale(dto)));
+  }
+
+  private toBody(input: NewSaleInput) {
+    return {
       customerId: input.customerId,
-      items: input.items.map((item) => ({ ...item, discount: 0 })),
+      items: input.items.map((item) => ({ discount: 0, ...item })),
       paymentMethod: input.paymentMethod,
       observation: input.observation?.trim() || null,
       date: input.date || undefined,
     };
-
-    return this.http.post<SaleDto>(this.baseUrl, body).pipe(
-      map((dto) => this.toSale(dto)),
-      tap((sale) => this.#sales.update((list) => [sale, ...list])),
-    );
   }
 
   /**
@@ -120,6 +135,8 @@ export class SalesService {
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       subtotal: item.subtotal,
+      discount: item.discount,
+      vatPercentageCode: item.vatPercentageCode,
     }));
 
     const sale: Sale = {

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Path, Query
 from app.api.deps import AuditorActual, ContextoActual, DbSession, EmpresaId, SoloAdministrador
 from app.core.errors import ForbiddenError
 from app.schemas.common import Page, VoidRequest
-from app.schemas.venta import PaymentMethod, Sale, SaleCreate
+from app.schemas.venta import PaymentMethod, Sale, SaleCorrection, SaleCreate
 from app.services.venta import VentaService
 
 router = APIRouter(tags=["Ventas"])
@@ -90,3 +90,31 @@ def void_sale(
         id_entidad=id,
     )
     return venta
+
+
+# RF-2.7: solo el Administrador corrige una venta manual (sin factura o con una rechazada).
+@router.post("/sales/{id}/correct", response_model=Sale, status_code=201)
+def correct_sale(
+    id: SaleId,
+    datos: SaleCorrection,
+    contexto: SoloAdministrador,
+    db: DbSession,
+    auditor: AuditorActual,
+):
+    if contexto.usuario is None:
+        raise ForbiddenError(
+            "Para corregir ventas debes iniciar sesión con tu usuario.",
+            code="USER_SESSION_REQUIRED",
+        )
+    anulada, nueva = VentaService(db, contexto.empresa_id).corregir(
+        id, datos, contexto.usuario.id, contexto.nombre
+    )
+    auditor.registrar(
+        "ventas",
+        "Corrigió venta",
+        f"Venta #{anulada.number} (${anulada.total:.2f}) reemplazada por la "
+        f"#{nueva.number} (${nueva.total:.2f}). Motivo: {datos.reason}",
+        entidad="venta",
+        id_entidad=nueva.id,
+    )
+    return nueva

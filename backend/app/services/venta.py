@@ -23,6 +23,7 @@ from app.schemas.factura import invoice_desde_factura
 from app.schemas.venta import (
     PaymentMethod,
     Sale,
+    SaleCorrection,
     SaleCreate,
     SaleItem,
     SaleStatus,
@@ -182,56 +183,81 @@ class VentaService:
     def anular(self, id_venta: int, motivo: str, id_usuario: uuid.UUID, quien: str | None) -> Sale:
         """Anula la venta: devuelve el stock y la conserva en el historial como `anulada`."""
         try:
-            # El mismo candado que la emisión de facturas: no se anula mientras se factura.
-            self._db.execute(select(func.pg_advisory_xact_lock(self._empresa_id, id_venta)))
-            encontrada = self._repo.obtener(id_venta)
-            if encontrada is None:
-                raise NotFoundError("La venta no existe.")
-            venta, _cliente, factura, _creado_por = encontrada
-            if venta.estado == "ANULADA":
-                raise ConflictError("La venta ya está anulada.", code="SALE_ALREADY_VOIDED")
-            if factura is not None and factura.estado_autorizacion != "rechazada":
-                raise ConflictError(
-                    "La venta tiene una factura autorizada o en proceso en el SRI: se anula "
-                    "emitiendo una nota de crédito, no desde aquí.",
-                    code="SALE_HAS_INVOICE",
-                )
-
-            lineas = self._repo.detalles([id_venta]).get(id_venta, [])
-            ids = sorted({d.id_producto for d, _ in lineas if d.id_producto is not None})
-            productos = self._repo.bloquear_productos(ids)
-
-            for detalle, _producto in lineas:
-                if detalle.id_producto is None:
-                    continue  # línea de servicio: no mueve inventario
-
-                producto = productos.get(detalle.id_producto)
-                if producto is None:
-                    continue
-
-                producto.stock_actual += detalle.cantidad
-                self._repo.agregar(
-                    MovimientoInventario(
-                        id_producto=producto.id_producto,
-                        id_usuario=id_usuario,
-                        tipo_movimiento=MOVIMIENTO_ANULACION,
-                        cantidad=detalle.cantidad,
-                        motivo=f"Anulación de venta #{venta.numero_venta}",
-                    )
-                )
-
-            fecha = datetime.now(_ZONA).strftime("%d/%m/%Y %H:%M")
-            nota = f"ANULADA el {fecha} por {quien or 'usuario'}: {motivo}"
-            venta.observacion = (f"{venta.observacion} | {nota}" if venta.observacion else nota)[
-                :255
-            ]
-            venta.estado = "ANULADA"
-            self._repo.guardar_pendientes()
+            self._anular_sin_confirmar(id_venta, motivo, id_usuario, quien)
             self._db.commit()
         except Exception:
             self._db.rollback()
             raise
         return self.obtener(id_venta)
+
+    def corregir(
+        self, id_venta: int, datos: SaleCorrection, id_usuario: uuid.UUID, quien: str | None
+    ) -> tuple[Sale, Sale]:
+        """Anula la venta y registra la correcta en la misma transacción: el historial
+        conserva las dos y el stock cuadra. Devuelve la anulada y la nueva."""
+        try:
+            numero = self._anular_sin_confirmar(
+                id_venta, f"corrección: {datos.reason}", id_usuario, quien
+            )
+            nota = f"Corrige la venta #{numero}"
+            observacion = f"{nota} | {datos.observation}" if datos.observation else nota
+            nueva = self._crear_sin_confirmar(
+                datos.model_copy(update={"observation": observacion[:255]}), id_usuario
+            )
+            self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        return self.obtener(id_venta), self.obtener(nueva.id)
+
+    def _anular_sin_confirmar(
+        self, id_venta: int, motivo: str, id_usuario: uuid.UUID, quien: str | None
+    ) -> int:
+        """Devuelve el número de la venta anulada."""
+        # El mismo candado que la emisión de facturas: no se anula mientras se factura.
+        self._db.execute(select(func.pg_advisory_xact_lock(self._empresa_id, id_venta)))
+        encontrada = self._repo.obtener(id_venta)
+        if encontrada is None:
+            raise NotFoundError("La venta no existe.")
+        venta, _cliente, factura, _creado_por = encontrada
+        if venta.estado == "ANULADA":
+            raise ConflictError("La venta ya está anulada.", code="SALE_ALREADY_VOIDED")
+        if factura is not None and factura.estado_autorizacion != "rechazada":
+            raise ConflictError(
+                "La venta tiene una factura autorizada o en proceso en el SRI: se anula "
+                "emitiendo una nota de crédito, no desde aquí.",
+                code="SALE_HAS_INVOICE",
+            )
+
+        lineas = self._repo.detalles([id_venta]).get(id_venta, [])
+        ids = sorted({d.id_producto for d, _ in lineas if d.id_producto is not None})
+        productos = self._repo.bloquear_productos(ids)
+
+        for detalle, _producto in lineas:
+            if detalle.id_producto is None:
+                continue  # línea de servicio: no mueve inventario
+
+            producto = productos.get(detalle.id_producto)
+            if producto is None:
+                continue
+
+            producto.stock_actual += detalle.cantidad
+            self._repo.agregar(
+                MovimientoInventario(
+                    id_producto=producto.id_producto,
+                    id_usuario=id_usuario,
+                    tipo_movimiento=MOVIMIENTO_ANULACION,
+                    cantidad=detalle.cantidad,
+                    motivo=f"Anulación de venta #{venta.numero_venta}",
+                )
+            )
+
+        fecha = datetime.now(_ZONA).strftime("%d/%m/%Y %H:%M")
+        nota = f"ANULADA el {fecha} por {quien or 'usuario'}: {motivo}"
+        venta.observacion = (f"{venta.observacion} | {nota}" if venta.observacion else nota)[:255]
+        venta.estado = "ANULADA"
+        self._repo.guardar_pendientes()
+        return venta.numero_venta
 
     # ---------- registrar ----------
     def crear(self, datos: SaleCreate, id_usuario: uuid.UUID) -> Sale:

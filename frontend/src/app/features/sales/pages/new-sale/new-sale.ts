@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, of, switchMap } from 'rxjs';
 import { SalesService } from '../../services/sales.service';
 import { CustomersApiService, FINAL_CONSUMER_ID } from '../../services/customers-api.service';
@@ -9,7 +9,7 @@ import { BillingService } from '../../../billing/services/billing.service';
 import { ProductsApiService } from '../../../inventory/services/products-api.service';
 import { Product } from '../../../inventory/models/product.model';
 import { ToastService } from '../../../../core/services/toast.service';
-import { PaymentMethod } from '../../models/sale.model';
+import { PaymentMethod, Sale } from '../../models/sale.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../shared/components/button/button';
 import { Card } from '../../../../shared/components/card/card';
@@ -31,6 +31,7 @@ interface CartLine {
   quantity: number;
   availableStock: number;
   vatPercentageCode?: string;
+  discount?: number;
 }
 
 const ID_PATTERN = /^\d{10}(\d{3})?$/;
@@ -49,6 +50,11 @@ export class NewSale {
   private billingService = inject(BillingService);
   private toast = inject(ToastService);
   private router = inject(Router);
+
+  private readonly correctingId = Number(inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('corregir'));
+  /** Venta que se está corrigiendo (RF-2.7); `null` en una venta nueva. */
+  original = signal<Sale | null>(null);
+  reason = signal('');
 
   products = signal<Product[]>([]);
   productsLoading = signal(true);
@@ -107,7 +113,12 @@ export class NewSale {
   });
 
   canConfirm = computed(
-    () => this.cart().length > 0 && !this.idError() && !this.emailError() && !this.nameError(),
+    () =>
+      this.cart().length > 0 &&
+      !this.idError() &&
+      !this.emailError() &&
+      !this.nameError() &&
+      (!this.original() || this.reason().trim().length >= 3),
   );
 
   constructor() {
@@ -115,8 +126,40 @@ export class NewSale {
       next: (products) => {
         this.products.set(products);
         this.productsLoading.set(false);
+        if (this.correctingId) this.#loadOriginal(this.correctingId);
       },
       error: () => this.productsLoading.set(false),
+    });
+  }
+
+  /** Llena el formulario con la venta a corregir; los productos toman el precio actual. */
+  #loadOriginal(id: number): void {
+    this.salesService.getSale(id).subscribe({
+      next: (sale) => {
+        this.original.set(sale);
+        this.cart.set(
+          sale.items.map((item) => {
+            const product = this.products().find((p) => p.id === item.productId);
+            return {
+              productId: item.productId || null,
+              productName: item.productName,
+              unitPrice: product?.salePrice ?? item.unitPrice,
+              quantity: item.quantity,
+              availableStock: product?.currentStock ?? 0,
+              vatPercentageCode: item.vatPercentageCode,
+              discount: item.discount,
+            };
+          }),
+        );
+        this.paymentMethod.set(sale.paymentMethod);
+        const day = new Date(sale.date).toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+        this.saleDate.set(day === this.today ? '' : day);
+        this.customerName.set(sale.customerId ? sale.customerName : '');
+        this.emitInvoice.set(false);
+        if (sale.customerIdentification) this.onIdentificationChange(sale.customerIdentification);
+      },
+      // El interceptor ya mostró el mensaje del backend.
+      error: () => undefined,
     });
   }
 
@@ -198,30 +241,41 @@ export class NewSale {
     const invoice = this.emitInvoice();
     const email = this.email().trim();
 
+    const original = this.original();
+
     this.#resolveCustomer(email)
       .pipe(
-        switchMap((customer) =>
-          this.salesService.createSale({
-            customerId: customer?.id ?? null,
-            items: this.cart().map((l) =>
-              l.productId !== null
+        switchMap((customer) => {
+          const input = {
+            // Sin factura no se piden datos del cliente: la corrección conserva el original.
+            customerId: customer?.id ?? (invoice ? null : (original?.customerId ?? null)),
+            items: this.cart().map((l) => ({
+              ...(l.productId !== null
                 ? { productId: l.productId, quantity: l.quantity }
                 : {
                     description: l.productName,
                     quantity: l.quantity,
                     unitPrice: l.unitPrice,
                     vatPercentageCode: l.vatPercentageCode!,
-                  },
-            ),
+                  }),
+              ...(l.discount ? { discount: l.discount } : {}),
+            })),
             date: this.saleDate(),
             paymentMethod: this.paymentMethod(),
             observation: this.observation() || undefined,
-          }),
-        ),
+          };
+          return original
+            ? this.salesService.correctSale(original.id, input, this.reason())
+            : this.salesService.createSale(input);
+        }),
       )
       .subscribe({
         next: (sale) => {
-          this.toast.success(`Venta #${sale.folio} registrada por $${sale.total.toFixed(2)}.`);
+          this.toast.success(
+            original
+              ? `Venta #${original.folio} corregida: ahora es la #${sale.folio} por $${sale.total.toFixed(2)}.`
+              : `Venta #${sale.folio} registrada por $${sale.total.toFixed(2)}.`,
+          );
           this.submitting.set(false);
           this.router.navigateByUrl('/sales/history');
 

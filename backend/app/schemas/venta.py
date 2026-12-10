@@ -68,6 +68,12 @@ class SaleCreate(ApiInput):
     date: dt.date | None = None  # día de la venta en Ecuador; por defecto, ahora
 
 
+class SaleCorrection(SaleCreate):
+    """La venta como debió registrarse, y por qué se corrige (RF-2.7)."""
+
+    reason: Text255
+
+
 class SaleItem(ApiModel):
     product_id: int | None
     sku: str | None

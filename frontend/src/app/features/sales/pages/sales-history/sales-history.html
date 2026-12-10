@@ -190,6 +190,7 @@
         </div>
       } @else {
         <div class="sale-detail__action">
+          <app-button variant="secondary" routerLink="/sales/new" [queryParams]="{ corregir: sale.id }">Corregir venta</app-button>
           <app-button variant="secondary" (clicked)="startVoid()">Anular venta</app-button>
         </div>
       }

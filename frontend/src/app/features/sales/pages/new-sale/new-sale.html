@@ -4,6 +4,13 @@
   [breadcrumb]="[{ label: 'Ventas', link: '/sales/history' }, { label: 'Nueva venta' }]"
 />
 
+@if (original(); as sale) {
+  <p class="new-sale__correcting" role="status">
+    Estás corrigiendo la venta #{{ sale.folio }}. Al confirmar, esa queda anulada y se registra esta con un número nuevo.
+    Los productos toman el precio actual del catálogo.
+  </p>
+}
+
 <div class="new-sale__layout">
   <app-card title="Productos">
     <div class="new-sale__picker">
@@ -124,6 +131,11 @@
     />
     <p id="sale-date-hint" class="new-sale__hint">Vacío: ahora. La factura electrónica siempre sale con la fecha de hoy.</p>
 
+    @if (original()) {
+      <label class="new-sale__label" for="sale-reason">Motivo de la corrección</label>
+      <input id="sale-reason" class="new-sale__input" maxlength="255" [ngModel]="reason()" (ngModelChange)="reason.set($event)" />
+    }
+
     <label class="new-sale__label" for="sale-observation">Observación</label>
     <textarea
       id="sale-observation"
@@ -185,7 +197,7 @@
     </div>
 
     <app-button fullWidth [loading]="submitting()" [disabled]="!canConfirm()" (clicked)="confirmSale()">
-      {{ emitInvoice() ? 'Confirmar venta y emitir factura' : 'Confirmar venta' }}
+      {{ original() ? 'Guardar corrección' : emitInvoice() ? 'Confirmar venta y emitir factura' : 'Confirmar venta' }}
     </app-button>
   </app-card>
 </div>

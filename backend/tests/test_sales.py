@@ -632,3 +632,53 @@ def test_no_se_aceptan_fechas_futuras_ni_de_mas_de_un_anio(
     assert respuesta.status_code == 422
     assert respuesta.json()["error"]["code"] == "INVALID_SALE_DATE"
     assert db.scalar(select(Venta.id_venta)) is None
+
+
+# ---------- Corregir (RF-2.7) ----------
+def _corregir(client, usuario, id_venta, items, **extra):
+    cuerpo = {"items": items, "paymentMethod": "transferencia", "reason": "Cantidad mal"} | extra
+    return client.post(f"/api/sales/{id_venta}/correct", json=cuerpo, headers=_h(usuario))
+
+
+def test_corregir_anula_la_original_y_registra_la_correcta(client, db, catalogo, vendedor):
+    original = _vender(client, vendedor, [{"productId": catalogo["cafe"], "quantity": 3}]).json()
+
+    respuesta = _corregir(
+        client, vendedor, original["id"], [{"productId": catalogo["cafe"], "quantity": 1}]
+    )
+
+    assert respuesta.status_code == 201, respuesta.text
+    nueva = respuesta.json()
+    assert nueva["number"] == original["number"] + 1
+    assert nueva["paymentMethod"] == "transferencia"
+    assert nueva["observation"] == f"Corrige la venta #{original['number']}"
+    assert _stock(db, catalogo["cafe"]) == 9.0
+    anterior = client.get(f"/api/sales/{original['id']}", headers=_h(vendedor)).json()
+    assert anterior["status"] == "anulada"
+    assert "corrección: Cantidad mal" in anterior["observation"]
+
+
+def test_si_la_correccion_falla_la_venta_original_queda_igual(client, db, catalogo, vendedor):
+    original = _vender(client, vendedor, [{"productId": catalogo["cafe"], "quantity": 3}]).json()
+
+    respuesta = _corregir(
+        client, vendedor, original["id"], [{"productId": catalogo["cafe"], "quantity": 99}]
+    )
+
+    assert respuesta.status_code == 409
+    anterior = client.get(f"/api/sales/{original['id']}", headers=_h(vendedor)).json()
+    assert anterior["status"] == "completada"
+    assert _stock(db, catalogo["cafe"]) == 7.0
+
+
+def test_un_operativo_no_puede_corregir(client, empresas, nuevo_usuario, catalogo, vendedor):
+    from app.models.rol import OPERATIVO
+
+    operador = nuevo_usuario(empresas[0], rol=OPERATIVO)
+    original = _vender(client, vendedor, [{"productId": catalogo["cafe"], "quantity": 1}]).json()
+
+    respuesta = _corregir(
+        client, operador, original["id"], [{"productId": catalogo["cafe"], "quantity": 1}]
+    )
+
+    assert respuesta.status_code == 403

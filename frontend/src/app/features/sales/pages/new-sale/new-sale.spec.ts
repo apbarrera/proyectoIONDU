@@ -130,6 +130,19 @@ describe('NewSale', () => {
     expect(component.cart()).toEqual([]);
   });
 
+  it('al corregir pide un motivo y envía la venta a /correct', () => {
+    component.original.set({ id: 9, folio: '000009', customerId: 4 } as never);
+    component.emitInvoice.set(false);
+    component.cart.set([{ ...line, productId: 12 }]);
+    expect(component.canConfirm()).toBe(false);
+
+    component.reason.set('Cantidad mal');
+    component.confirmSale();
+
+    const req = httpMock.expectOne('/api/sales/9/correct');
+    expect(req.request.body).toMatchObject({ customerId: 4, reason: 'Cantidad mal' });
+  });
+
   it('registra la venta enviando productId y cantidad, sin precio, y con consumidor final como null', () => {
     component.cart.set([{ ...line, productId: 12, quantity: 2 }]);
     component.confirmSale();

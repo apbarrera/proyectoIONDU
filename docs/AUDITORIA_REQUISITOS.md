@@ -11,7 +11,6 @@
 | RF-4.5 Alta de inventario con IA | P0 | A medias | El agente solo mueve stock de productos que ya existen: no crea productos. |
 | RF-6.6 Inventario desde el agente | P0 | A medias | Entradas, salidas y ajustes sí; crear productos y actualizar sus datos no. |
 | RF-6.5 Gastos desde el agente | P0 | A medias | Crea y deja corregir antes de guardar; no modifica un gasto ya registrado. |
-| RF-2.7 Editar o anular ventas | P1 | A medias | Se anula; no se edita. |
 
 ## 2. Faltan (operación y legal)
 

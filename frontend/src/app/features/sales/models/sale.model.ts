@@ -10,6 +10,8 @@ export interface SaleLineItem {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  discount?: number;
+  vatPercentageCode?: string;
 }
 
 export interface Sale {

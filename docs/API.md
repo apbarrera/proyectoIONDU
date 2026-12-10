@@ -412,6 +412,8 @@ del SRI, "secuencial registrado") y con los datos actuales: por ejemplo, tras co
 `PATCH /api/customers/{id}`. Queda en `por_enviar` y el worker la envía; en `messages` queda constancia del número
 que reemplaza.
 
+**Corregir una venta (RF-2.7):** `POST /api/sales/{id}/correct` (solo Administrador) con el mismo cuerpo que `POST /api/sales` más `reason`. En una transacción anula la original y registra la nueva (número nuevo); responde `201` con la nueva. Valen las mismas restricciones que al anular.
+
 **Anular una venta (RF-2.7):** `POST /api/sales/{id}/void` con `{ "reason": "Cliente devolvió el producto" }`.
 **Solo el Administrador** (`403 FORBIDDEN` para otros roles). La venta no se borra: queda con `status: "anulada"` y
 el motivo, la fecha y quién la anuló se agregan a `observation`. **Devuelve el stock** de cada producto con un

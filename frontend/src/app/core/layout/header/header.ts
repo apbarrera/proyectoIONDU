@@ -44,11 +44,12 @@ export class Header {
     this.theme.setPreference(this.#nextTheme());
   }
 
-  logout(): void {
+  async logout(): Promise<void> {
     this.profileMenuOpen.set(false);
-    this.auth.logout();
+    // Hay que esperar: con la sesión aún activa, el login redirige de vuelta al dashboard.
+    await this.auth.logout();
     this.toast.info('Sesión cerrada.');
-    this.router.navigateByUrl('/login');
+    await this.router.navigateByUrl('/login');
   }
 
   #nextTheme(): ThemePreference {

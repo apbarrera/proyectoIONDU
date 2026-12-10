@@ -53,6 +53,7 @@ class FakeVentaRepository:
         self.flushes += 1
         if self.venta is not None and self.venta.id_venta is None:
             self.venta.id_venta = 101
+            self.venta.numero_venta = 1
             self.venta.fecha = datetime(2026, 11, 9, 20, 0, tzinfo=UTC)
 
     def obtener(self, id_venta):

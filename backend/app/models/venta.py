@@ -3,8 +3,10 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
+    DDL,
     CheckConstraint,
     DateTime,
+    FetchedValue,
     ForeignKey,
     ForeignKeyConstraint,
     Identity,
@@ -13,6 +15,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    event,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -30,6 +33,11 @@ class Venta(Base):
             "id_empresa",
             "id_venta",
             name="venta_empresa_id_uq",
+        ),
+        UniqueConstraint(
+            "id_empresa",
+            "numero_venta",
+            name="venta_empresa_numero_uq",
         ),
         CheckConstraint(
             "iva >= 0",
@@ -83,6 +91,13 @@ class Venta(Base):
         nullable=False,
     )
 
+    # Número que ve el usuario, correlativo por empresa. Lo pone la base (disparador).
+    numero_venta: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        server_default=FetchedValue(),
+    )
+
     id_usuario: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         nullable=False,
@@ -128,3 +143,31 @@ class Venta(Base):
         nullable=False,
         server_default=text("'COMPLETADA'"),
     )
+
+
+# Mismo disparador que crea la migración c7d9e1f3a246, para las bases hechas con
+# `create_all` (pruebas), que no ejecutan migraciones.
+for _sentencia in (
+    """
+    CREATE OR REPLACE FUNCTION public.asignar_numero_venta()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+    BEGIN
+        PERFORM pg_advisory_xact_lock(hashtext('venta.numero_venta'), NEW.id_empresa);
+        SELECT COALESCE(MAX(numero_venta), 0) + 1
+          INTO NEW.numero_venta
+          FROM public.venta
+         WHERE id_empresa = NEW.id_empresa;
+        RETURN NEW;
+    END;
+    $$
+    """,
+    """
+    CREATE TRIGGER trg_venta_numero
+    BEFORE INSERT ON public.venta
+    FOR EACH ROW
+    EXECUTE FUNCTION public.asignar_numero_venta()
+    """,
+):
+    event.listen(Venta.__table__, "after_create", DDL(_sentencia).execute_if(dialect="postgresql"))

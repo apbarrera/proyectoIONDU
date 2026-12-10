@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.models import DetalleVenta, MovimientoInventario, Producto, Venta
+from app.models import DetalleVenta, MovimientoInventario, Producto, UsuarioEmpresa, Venta
 from tests.tokens import crear_token
 
 
@@ -132,7 +132,7 @@ def test_venta_completa_calcula_totales_y_descuenta_stock(client, db, catalogo, 
         ("VENTA", 2.0, vendedor),
         ("VENTA", 3.0, vendedor),
     ]
-    assert movimientos[0].motivo == f"Venta #{venta['id']}"
+    assert movimientos[0].motivo == f"Venta #{venta['number']}"
 
 
 def test_sin_cliente_es_consumidor_final(client, catalogo, vendedor):
@@ -562,3 +562,34 @@ def test_solo_el_administrador_anula_ventas(client, empresas, catalogo, vendedor
         f"/api/sales/{venta['id']}/void", json={"reason": "X"}, headers=_h(operador)
     )
     assert (response.status_code, response.json()["error"]["code"]) == (403, "FORBIDDEN")
+
+
+def test_numero_de_venta_es_correlativo_por_empresa(db, empresas, vendedor):
+    a, b = empresas
+
+    def registrar(empresa: int) -> int:
+        venta = Venta(
+            id_empresa=empresa,
+            id_usuario=vendedor,
+            subtotal=1,
+            iva=0,
+            monto_total=1,
+            tipo_origen="MANUAL",
+            metodo_pago="EFECTIVO",
+        )
+        db.add(venta)
+        db.flush()
+        return venta.numero_venta
+
+    db.add(
+        UsuarioEmpresa(
+            id_usuario=vendedor,
+            id_empresa=b,
+            id_rol=db.scalar(select(UsuarioEmpresa.id_rol).where(UsuarioEmpresa.id_empresa == a)),
+            nombre_visible="Vendedor B",
+            estado="ACTIVO",
+        )
+    )
+    db.flush()
+
+    assert [registrar(a), registrar(a), registrar(b), registrar(a)] == [1, 2, 1, 3]

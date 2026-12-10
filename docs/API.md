@@ -335,9 +335,12 @@ Respuestas: `201` con `Sale`; `409 INSUFFICIENT_STOCK` si no alcanza el stock (c
 
 ### Objeto `Sale`
 
+`id` identifica la venta en las rutas (es global). `number` es el número que se muestra al usuario: correlativo por empresa, lo asigna la base.
+
 ```json
 {
   "id": 31,
+  "number": 12,
   "date": "2026-11-03T15:20:00-05:00",
   "customerId": 5,
   "customerName": "Juan Pérez",

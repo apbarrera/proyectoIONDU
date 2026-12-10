@@ -16,6 +16,7 @@ interface SaleItemDto {
 
 interface SaleDto {
   id: number;
+  number: number;
   date: string;
   customerId: number | null;
   customerName: string;
@@ -121,7 +122,7 @@ export class SalesService {
 
     const sale: Sale = {
       id: dto.id,
-      folio: String(dto.id).padStart(6, '0'),
+      folio: String(dto.number).padStart(6, '0'),
       date: dto.date,
       customerId: dto.customerId,
       customerName: dto.customerName,

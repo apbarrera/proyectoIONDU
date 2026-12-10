@@ -79,6 +79,7 @@ class SaleItem(ApiModel):
 
 class Sale(ApiModel):
     id: int
+    number: int  # correlativo por empresa: es el que se muestra al usuario
     date: datetime
     customer_id: int | None
     customer_name: str

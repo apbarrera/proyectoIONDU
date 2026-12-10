@@ -77,6 +77,7 @@ def test_a_sale_reconstruye_venta_mixta_y_conserva_iva_por_linea():
 
     venta = SimpleNamespace(
         id_venta=10,
+        numero_venta=3,
         fecha=fecha,
         id_cliente=None,
         subtotal=Decimal("75.00"),

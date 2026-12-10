@@ -6,6 +6,7 @@ import { SalesHistory, SaleRow, canVoid } from './sales-history';
 
 const saleDto = (id: number, date: string) => ({
   id,
+  number: id,
   date,
   customerId: null,
   customerName: 'CONSUMIDOR FINAL',

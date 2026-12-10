@@ -10,6 +10,7 @@ describe('SalesService', () => {
 
   const dto = (id: number) => ({
     id,
+    number: id - 2, // distinto del id: el folio sale del número por empresa
     date: '2026-11-22T10:00:00-05:00',
     customerId: 5,
     customerName: 'Juan Pérez',
@@ -67,7 +68,7 @@ describe('SalesService', () => {
         paymentMethod: 'efectivo',
         observation: ' Entrega ',
       })
-      .subscribe((sale) => expect(sale.folio).toBe('000009'));
+      .subscribe((sale) => expect(sale.folio).toBe('000007'));
 
     const req = httpMock.expectOne('/api/sales');
     expect(req.request.body).toEqual({

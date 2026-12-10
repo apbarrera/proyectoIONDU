@@ -31,7 +31,8 @@ def create_sale(datos: SaleCreate, contexto: ContextoActual, db: DbSession, audi
     auditor.registrar(
         "ventas",
         "Registró venta",
-        f"Venta #{venta.id} por ${venta.total:.2f} a {venta.customer_name or 'consumidor final'}.",
+        f"Venta #{venta.number} por ${venta.total:.2f} "
+        f"a {venta.customer_name or 'consumidor final'}.",
         entidad="venta",
         id_entidad=venta.id,
     )
@@ -84,7 +85,7 @@ def void_sale(
     auditor.registrar(
         "ventas",
         "Anuló venta",
-        f"Venta #{id} por ${venta.total:.2f}. Motivo: {datos.reason}",
+        f"Venta #{venta.number} por ${venta.total:.2f}. Motivo: {datos.reason}",
         entidad="venta",
         id_entidad=id,
     )

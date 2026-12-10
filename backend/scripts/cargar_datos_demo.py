@@ -292,10 +292,11 @@ def main() -> None:
                 headers=azar.choice((admin, operador)),
             )
             hora = timedelta(hours=azar.randint(-2, 9), minutes=azar.randint(0, 59))
-            ventas.append((venta["id"], min(hoy - timedelta(days=dias) + hora, ahora)))
+            fecha = min(hoy - timedelta(days=dias) + hora, ahora)
+            ventas.append((venta["id"], venta["number"], fecha))
 
     with _sesion_admin() as db:
-        for id_venta, fecha in ventas:
+        for id_venta, numero, fecha in ventas:
             db.execute(
                 text("UPDATE venta SET fecha = :f WHERE id_venta = :v AND id_empresa = :e"),
                 {"f": fecha, "v": id_venta, "e": id_empresa},
@@ -305,7 +306,7 @@ def main() -> None:
                     "UPDATE movimiento_inventario SET fecha = :f "
                     "WHERE motivo = :m AND id_empresa = :e"
                 ),
-                {"f": fecha, "m": f"Venta #{id_venta}", "e": id_empresa},
+                {"f": fecha, "m": f"Venta #{numero}", "e": id_empresa},
             )
         db.commit()
 

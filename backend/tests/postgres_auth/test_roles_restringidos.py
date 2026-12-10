@@ -29,7 +29,7 @@ from tests.postgres_auth.conftest import (
 )
 
 ANTES = "c4e6a8b0d215"
-HEAD = "a2c4e6f8b135"
+HEAD = "c7d9e1f3a246"
 ROLES = ("iondu_funciones", "iondu_auth")
 ATRIBUTOS = {  # nombre en ALTER ROLE -> columna de pg_roles
     "LOGIN": "rolcanlogin",

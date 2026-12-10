@@ -78,6 +78,7 @@ def _error(campo: str, mensaje: str, code: str) -> UnprocessableError:
 def _a_sale(venta: Venta, cliente, lineas, factura=None, creado_por: str | None = None) -> Sale:
     return Sale(
         id=venta.id_venta,
+        number=venta.numero_venta,
         date=venta.fecha.astimezone(_ZONA),
         customer_id=venta.id_cliente,
         customer_name=cliente.nombre_razon_social if cliente else CONSUMIDOR_FINAL,
@@ -201,7 +202,7 @@ class VentaService:
                         id_usuario=id_usuario,
                         tipo_movimiento=MOVIMIENTO_ANULACION,
                         cantidad=detalle.cantidad,
-                        motivo=f"Anulación de venta #{id_venta}",
+                        motivo=f"Anulación de venta #{venta.numero_venta}",
                     )
                 )
 
@@ -355,7 +356,7 @@ class VentaService:
                         id_usuario=id_usuario,
                         tipo_movimiento=MOVIMIENTO_VENTA,
                         cantidad=item.quantity,
-                        motivo=f"Venta #{venta.id_venta}",
+                        motivo=f"Venta #{venta.numero_venta}",
                     )
                 )
 

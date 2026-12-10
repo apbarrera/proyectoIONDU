@@ -3,6 +3,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { RouterLink } from '@angular/router';
 import { ExpensesService, expenseDay } from '../../services/expenses.service';
 import { Expense, ExpensePaymentMethod } from '../../models/expense.model';
+import { distinctOptions, inAmountRange, inDateRange } from '../../../../core/utils/filter.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
@@ -20,6 +21,16 @@ const PAYMENT_LABELS: Record<ExpensePaymentMethod, string> = {
   tarjeta_credito: 'Tarjeta de crédito',
   transferencia: 'Transferencia',
   cheque: 'Cheque',
+};
+
+/** Filtros de RF-3.6. */
+const NO_CRITERIA = {
+  from: '',
+  to: '',
+  category: '',
+  supplier: '',
+  min: null as number | null,
+  max: null as number | null,
 };
 
 @Component({
@@ -59,6 +70,32 @@ export class ExpensesHistory {
   });
 
   selected = computed(() => this.expensesService.expenses().find((e) => e.id === this.selectedId()) ?? null);
+
+  criteria = signal(NO_CRITERIA);
+  hasCriteria = computed(() => this.criteria() !== NO_CRITERIA);
+  categoryNames = computed(() => distinctOptions(this.expensesService.expenses().map((e) => e.category)));
+  suppliers = computed(() => distinctOptions(this.expensesService.expenses().map((e) => e.providerName)));
+
+  visibleRows = computed(() => {
+    const c = this.criteria();
+    return this.expensesService
+      .expenses()
+      .filter(
+        (e) =>
+          inDateRange(e.date, c.from, c.to) &&
+          inAmountRange(e.total, c.min, c.max) &&
+          (!c.category || e.category === c.category) &&
+          (!c.supplier || e.providerName === c.supplier),
+      );
+  });
+
+  setCriteria(change: Partial<typeof NO_CRITERIA>): void {
+    this.criteria.update((current) => ({ ...current, ...change }));
+  }
+
+  clearCriteria(): void {
+    this.criteria.set(NO_CRITERIA);
+  }
 
   columns: DataTableColumn<Expense>[] = [
     { key: 'date', header: 'Fecha', cell: (e) => this.formatDate(e.date), sortable: true },

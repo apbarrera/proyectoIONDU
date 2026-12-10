@@ -85,6 +85,30 @@ describe('SalesHistory', () => {
     expect(component.visibleRows().length).toBe(1);
   });
 
+  it('filtra por fecha, cliente, producto, monto y tipo', () => {
+    const visible = () => component.visibleRows().map((row) => row.id);
+
+    component.setCriteria({ from: '2026-11-22' });
+    expect(visible()).toEqual([2]);
+    component.setCriteria({ from: '', to: '2026-11-21' });
+    expect(visible()).toEqual([1]);
+
+    component.clearCriteria();
+    component.setCriteria({ client: 'CONSUMIDOR FINAL', product: 'Café', min: 4, max: 5 });
+    expect(visible()).toEqual([2, 1]);
+    expect(component.counts()['all']).toBe(2);
+
+    component.setCriteria({ min: 5 });
+    expect(visible()).toEqual([]);
+    expect(component.counts()['all']).toBe(0);
+
+    component.clearCriteria();
+    component.setCriteria({ type: 'electronic' });
+    expect(visible()).toEqual([]);
+    component.setCriteria({ type: 'manual' });
+    expect(visible()).toEqual([2, 1]);
+  });
+
   it('solo permite anular ventas sin factura o con factura rechazada', () => {
     const base = component.rows()[0];
     const conEstado = (status: 'autorizada' | 'pendiente' | 'rechazada'): SaleRow => ({

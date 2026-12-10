@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PageRequest } from '../../../core/models/pagination.model';
 import { Loader } from '../loader/loader';
@@ -39,7 +39,11 @@ export class DataTable<T> {
   search = signal('');
   sortField = signal<string | null>(null);
   sortDir = signal<'asc' | 'desc'>('asc');
-  page = signal(1);
+  /** Si las filas se reducen (p. ej. al filtrar), la página no se queda fuera de rango. */
+  page = linkedSignal<number, number>({
+    source: () => this.totalPages(),
+    computation: (total, previous) => Math.min(previous?.value ?? 1, total),
+  });
 
   filteredRows = computed(() => {
     const term = this.search().trim().toLowerCase();

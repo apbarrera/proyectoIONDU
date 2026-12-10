@@ -6,6 +6,7 @@ import { BillingService } from '../../../billing/services/billing.service';
 import { Sale, PaymentMethod } from '../../models/sale.model';
 import { Invoice } from '../../../billing/models/invoice.model';
 import { INVOICE_STATUS_LABELS, INVOICE_STATUS_TONES } from '../../../billing/models/invoice-status.const';
+import { distinctOptions, inAmountRange, inDateRange } from '../../../../core/utils/filter.util';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { FormField } from '../../../../shared/components/form-field/form-field';
@@ -32,6 +33,27 @@ const FILTERS: { value: InvoiceFilter; label: string }[] = [
   { value: 'rejected', label: 'Rechazadas' },
   { value: 'none', label: 'Sin factura' },
 ];
+
+/** Filtros de RF-2.6. "Electrónica" es una venta con factura; "manual", sin ella. */
+const NO_CRITERIA = {
+  from: '',
+  to: '',
+  client: '',
+  product: '',
+  min: null as number | null,
+  max: null as number | null,
+  type: '' as '' | 'manual' | 'electronic',
+};
+
+function matchesCriteria(row: SaleRow, c: typeof NO_CRITERIA): boolean {
+  return (
+    inDateRange(row.date, c.from, c.to) &&
+    inAmountRange(row.total, c.min, c.max) &&
+    (!c.client || row.customerName === c.client) &&
+    (!c.product || row.items.some((item) => item.productName === c.product)) &&
+    (!c.type || !!row.invoice === (c.type === 'electronic'))
+  );
+}
 
 /** Fecha corta y consistente en toda la pantalla: 02/09/2026 09:00. */
 function formatDateTime(iso: string): string {
@@ -111,10 +133,17 @@ export class SalesHistory {
       .map((sale) => ({ ...sale, invoice: invoiceBySale.get(sale.id) ?? sale.invoice }));
   });
 
-  visibleRows = computed(() => this.rows().filter((row) => matchesFilter(row, this.filter())));
+  criteria = signal(NO_CRITERIA);
+  hasCriteria = computed(() => this.criteria() !== NO_CRITERIA);
+  clients = computed(() => distinctOptions(this.rows().map((row) => row.customerName)));
+  products = computed(() => distinctOptions(this.rows().flatMap((row) => row.items.map((i) => i.productName))));
+
+  private matchingRows = computed(() => this.rows().filter((row) => matchesCriteria(row, this.criteria())));
+
+  visibleRows = computed(() => this.matchingRows().filter((row) => matchesFilter(row, this.filter())));
 
   counts = computed(() => {
-    const rows = this.rows();
+    const rows = this.matchingRows();
     return Object.fromEntries(FILTERS.map((f) => [f.value, rows.filter((row) => matchesFilter(row, f.value)).length]));
   });
 
@@ -146,6 +175,14 @@ export class SalesHistory {
       next: () => this.loading.set(false),
       error: () => this.loading.set(false),
     });
+  }
+
+  setCriteria(change: Partial<typeof NO_CRITERIA>): void {
+    this.criteria.update((current) => ({ ...current, ...change }));
+  }
+
+  clearCriteria(): void {
+    this.criteria.set(NO_CRITERIA);
   }
 
   open(row: SaleRow): void {

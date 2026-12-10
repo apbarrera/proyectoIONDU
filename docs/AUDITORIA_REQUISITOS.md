@@ -12,8 +12,6 @@
 | RF-4.5 Alta de inventario con IA | P0 | A medias | El agente solo mueve stock de productos que ya existen: no crea productos. |
 | RF-6.6 Inventario desde el agente | P0 | A medias | Entradas, salidas y ajustes sí; crear productos y actualizar sus datos no. |
 | RF-6.5 Gastos desde el agente | P0 | A medias | Crea y deja corregir antes de guardar; no modifica un gasto ya registrado. |
-| RF-2.6 Historial de ventas | P1 | A medias | Hay estado de factura y búsqueda de texto; faltan filtros de fecha, cliente, producto, monto y tipo. La API ya filtra por fecha, cliente y método de pago. |
-| RF-3.6 Historial de gastos | P0 | A medias | Solo búsqueda de texto; faltan filtros de fecha, categoría, proveedor y monto. |
 | RF-2.7 Editar o anular ventas | P1 | A medias | Se anula; no se edita. |
 | RNF-11 Auditoría | — | A medias | `PUT /api/company/billing-config` cambia la facturación sin dejar registro. El frontend usa `billing-settings`, que sí lo deja. |
 
@@ -38,8 +36,7 @@
 
 ## 5. Orden propuesto
 
-1. Filtros de los dos historiales (RF-2.6 y 3.6): la API de ventas ya tiene parte.
-2. Concepto libre en Nueva venta (RF-2.4).
-3. Quitar o auditar `billing-config` (RNF-11).
-4. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
-5. Crear productos desde el agente (RF-4.5 y 6.6).
+1. Concepto libre en Nueva venta (RF-2.4).
+2. Quitar o auditar `billing-config` (RNF-11).
+3. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
+4. Crear productos desde el agente (RF-4.5 y 6.6).

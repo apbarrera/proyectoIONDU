@@ -53,6 +53,17 @@ describe('ExpensesHistory', () => {
     expect(component.expensesService.totalExpenses()).toBe(10);
   });
 
+  it('filtra por fecha, categoría, proveedor y monto', () => {
+    component.setCriteria({ from: '2026-11-20', to: '2026-11-20', category: 'Servicios', min: 10, max: 10 });
+    expect(component.visibleRows().length).toBe(2);
+
+    for (const change of [{ from: '2026-11-21' }, { category: 'Arriendo' }, { supplier: 'Favorita' }, { max: 9 }]) {
+      component.clearCriteria();
+      component.setCriteria(change);
+      expect(component.visibleRows()).toEqual([]);
+    }
+  });
+
   it('anula un gasto con el motivo escrito', () => {
     component.open(component.expensesService.expenses()[0]);
     component.voidReason.set('Registrado dos veces');

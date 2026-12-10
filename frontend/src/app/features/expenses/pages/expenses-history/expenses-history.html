@@ -6,12 +6,46 @@
   <app-button routerLink="/expenses/new">+ Registrar gasto</app-button>
 </app-page-header>
 
+<div class="filter-bar" role="group" aria-label="Filtrar gastos">
+  <app-form-field label="Desde">
+    <input type="date" [ngModel]="criteria().from" (ngModelChange)="setCriteria({ from: $event })" />
+  </app-form-field>
+  <app-form-field label="Hasta">
+    <input type="date" [ngModel]="criteria().to" (ngModelChange)="setCriteria({ to: $event })" />
+  </app-form-field>
+  <app-form-field label="Categoría">
+    <select [ngModel]="criteria().category" (ngModelChange)="setCriteria({ category: $event })">
+      <option value="">Todas</option>
+      @for (category of categoryNames(); track category) {
+        <option [value]="category">{{ category }}</option>
+      }
+    </select>
+  </app-form-field>
+  <app-form-field label="Proveedor">
+    <select [ngModel]="criteria().supplier" (ngModelChange)="setCriteria({ supplier: $event })">
+      <option value="">Todos</option>
+      @for (supplier of suppliers(); track supplier) {
+        <option [value]="supplier">{{ supplier }}</option>
+      }
+    </select>
+  </app-form-field>
+  <app-form-field label="Monto mínimo">
+    <input type="number" min="0" step="0.01" [ngModel]="criteria().min" (ngModelChange)="setCriteria({ min: $event })" />
+  </app-form-field>
+  <app-form-field label="Monto máximo">
+    <input type="number" min="0" step="0.01" [ngModel]="criteria().max" (ngModelChange)="setCriteria({ max: $event })" />
+  </app-form-field>
+  @if (hasCriteria()) {
+    <app-button variant="ghost" (clicked)="clearCriteria()">Limpiar filtros</app-button>
+  }
+</div>
+
 <app-data-table
   [columns]="columns"
-  [rows]="expensesService.expenses()"
+  [rows]="visibleRows()"
   [trackBy]="trackById"
   [clickableRows]="true"
-  emptyTitle="Todavía no se han registrado gastos."
+  [emptyTitle]="hasCriteria() ? 'No hay gastos con estos filtros.' : 'Todavía no se han registrado gastos.'"
   searchPlaceholder="Buscar por proveedor, categoría…"
   (rowClick)="open($event)"
 />

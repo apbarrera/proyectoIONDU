@@ -21,6 +21,47 @@
   }
 </div>
 
+<div class="filter-bar" role="group" aria-label="Filtrar ventas">
+  <app-form-field label="Desde">
+    <input type="date" [ngModel]="criteria().from" (ngModelChange)="setCriteria({ from: $event })" />
+  </app-form-field>
+  <app-form-field label="Hasta">
+    <input type="date" [ngModel]="criteria().to" (ngModelChange)="setCriteria({ to: $event })" />
+  </app-form-field>
+  <app-form-field label="Cliente">
+    <select [ngModel]="criteria().client" (ngModelChange)="setCriteria({ client: $event })">
+      <option value="">Todos</option>
+      @for (client of clients(); track client) {
+        <option [value]="client">{{ client }}</option>
+      }
+    </select>
+  </app-form-field>
+  <app-form-field label="Producto">
+    <select [ngModel]="criteria().product" (ngModelChange)="setCriteria({ product: $event })">
+      <option value="">Todos</option>
+      @for (product of products(); track product) {
+        <option [value]="product">{{ product }}</option>
+      }
+    </select>
+  </app-form-field>
+  <app-form-field label="Tipo">
+    <select [ngModel]="criteria().type" (ngModelChange)="setCriteria({ type: $event })">
+      <option value="">Todos</option>
+      <option value="manual">Manual (sin factura)</option>
+      <option value="electronic">Electrónica</option>
+    </select>
+  </app-form-field>
+  <app-form-field label="Monto mínimo">
+    <input type="number" min="0" step="0.01" [ngModel]="criteria().min" (ngModelChange)="setCriteria({ min: $event })" />
+  </app-form-field>
+  <app-form-field label="Monto máximo">
+    <input type="number" min="0" step="0.01" [ngModel]="criteria().max" (ngModelChange)="setCriteria({ max: $event })" />
+  </app-form-field>
+  @if (hasCriteria()) {
+    <app-button variant="ghost" (clicked)="clearCriteria()">Limpiar filtros</app-button>
+  }
+</div>
+
 <app-data-table
   [columns]="columns"
   [rows]="visibleRows()"

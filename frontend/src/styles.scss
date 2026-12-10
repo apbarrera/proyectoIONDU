@@ -1,2 +1,14 @@
 @use 'styles/tokens';
 @use 'styles/base';
+
+// Barra de filtros de los historiales.
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  align-items: end;
+  gap: 0 var(--space-3);
+
+  > app-button {
+    margin-bottom: var(--space-4);
+  }
+}

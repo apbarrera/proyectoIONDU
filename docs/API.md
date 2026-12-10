@@ -127,7 +127,7 @@ Ejemplo:
 
 | Estado | Método y ruta | Qué hace | Respuesta |
 |---|---|---|---|
-| ✅ | `GET /api/products` | Lista con páginas, ordenada por nombre. Filtros opcionales: `search` (busca en `sku` y `name`), `categoryId`, `type`, `lowStock=true` | `200` con `PageResult<Product>` |
+| ✅ | `GET /api/products` | Lista con páginas, ordenada por nombre. Filtros opcionales: `search` (busca en `sku` y `name`), `categoryId`, `type`, `lowStock=true`, `sellable=true` (activos que no son insumo) | `200` con `PageResult<Product>` |
 | ✅ | `GET /api/products/{id}` | Un producto | `200` con `Product`, o `404` |
 | ✅ | `POST /api/products` | Crea un producto. Cuerpo: todos los campos editables (`sku`, `name`, `categoryId` obligatorios) y `currentStock` inicial | `201` con `Product`; `409 PRODUCT_SKU_TAKEN` si el código ya existe en la empresa; `422 CATEGORY_NOT_FOUND` si la categoría no existe |
 | ✅ | `PATCH /api/products/{id}` | Modifica solo los campos enviados. **No acepta `currentStock`** | `200` con `Product`; mismos errores que al crear, y `404` |

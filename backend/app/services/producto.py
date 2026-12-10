@@ -137,12 +137,14 @@ class ProductoService:
         category_id: int | None,
         type: ProductType | None,
         low_stock: bool,
+        sellable: bool = False,
     ) -> Page[Product]:
         filas, total = self._repo.listar(
             buscar=search.strip() if search else None,
             id_categoria=category_id,
             tipo=type.upper() if type else None,
             solo_stock_bajo=low_stock,
+            solo_vendibles=sellable,
             offset=(page - 1) * page_size,
             limit=page_size,
         )

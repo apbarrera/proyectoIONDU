@@ -13,44 +13,35 @@
 
 <div class="new-sale__layout">
   <app-card title="Productos">
-    <div class="new-sale__picker">
-      <select class="new-sale__select" aria-label="Producto" [ngModel]="selectedProductId()" (ngModelChange)="selectedProductId.set($event)">
-        <option [ngValue]="null" disabled>Selecciona un producto</option>
-        @for (p of sellableProducts(); track p.id) {
-          <option [ngValue]="p.id">{{ p.name }} — ${{ p.salePrice }}</option>
-        }
-      </select>
-      <app-button [disabled]="!selectedProductId()" (clicked)="addToCart()">Agregar</app-button>
-    </div>
-
-    <div class="new-sale__picker new-sale__concept" role="group" aria-label="Concepto libre">
-      <input
-        class="new-sale__input new-sale__concept-name"
-        aria-label="Descripción del concepto"
-        maxlength="255"
-        placeholder="Concepto libre (no está en el catálogo)"
-        [ngModel]="conceptDescription()"
-        (ngModelChange)="conceptDescription.set($event)"
-      />
-      <input
-        type="number"
-        min="0.01"
-        step="0.01"
-        class="new-sale__input new-sale__concept-price"
-        aria-label="Precio del concepto sin IVA"
-        placeholder="Precio sin IVA"
-        [ngModel]="conceptPrice()"
-        (ngModelChange)="conceptPrice.set($event)"
-      />
-      <select class="new-sale__input new-sale__concept-vat" aria-label="IVA del concepto" [ngModel]="conceptVat()" (ngModelChange)="conceptVat.set($event)">
-        <option value="4">IVA 15%</option>
-        <option value="5">IVA 5%</option>
-        <option value="0">IVA 0%</option>
-        <option value="6">No objeto de IVA</option>
-        <option value="7">Exento de IVA</option>
-      </select>
-      <app-button variant="secondary" [disabled]="!canAddConcept()" (clicked)="addConcept()">Agregar concepto</app-button>
-    </div>
+    <label class="new-sale__label" for="sale-search">Buscar producto</label>
+    <input
+      id="sale-search"
+      type="search"
+      class="new-sale__input new-sale__input--tight"
+      placeholder="Nombre o código"
+      autocomplete="off"
+      [ngModel]="search()"
+      (ngModelChange)="onSearch($event)"
+    />
+    <ul class="new-sale__results" aria-label="Productos encontrados">
+      @for (p of results(); track p.id) {
+        <li>
+          <button type="button" class="new-sale__result" [disabled]="p.currentStock <= 0" (click)="addToCart(p)">
+            <span class="new-sale__result-name">{{ p.name }}</span>
+            <span class="new-sale__result-price">${{ priceWithVat(p).toFixed(2) }}</span>
+            <span class="new-sale__result-stock">{{ p.currentStock > 0 ? 'Quedan ' + p.currentStock : 'Sin stock' }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="new-sale__results-note">{{ search() ? 'Ningún producto coincide.' : 'No hay productos para vender.' }}</li>
+      }
+    </ul>
+    <p class="new-sale__results-note">
+      Precios con IVA.
+      @if (totalResults() > results().length) {
+        Se muestran {{ results().length }} de {{ totalResults() }}: escribe para encontrar los demás.
+      }
+    </p>
 
     @if (cart().length === 0) {
       <app-empty-state icon="cart" title="El carrito está vacío." description="Agrega productos o un concepto para iniciar la venta." />
@@ -61,7 +52,7 @@
             <tr>
               <th>Producto</th>
               <th>Cantidad</th>
-              <th>Precio</th>
+              <th>Precio sin IVA</th>
               <th>Subtotal</th>
               <th><span class="sr-only">Quitar</span></th>
             </tr>
@@ -92,8 +83,8 @@
                     <button type="button" (click)="stepQuantity($index, 1)" [attr.aria-label]="'Sumar uno a ' + line.productName">+</button>
                   </div>
                 </td>
-                <td>${{ line.unitPrice.toFixed(2) }}</td>
-                <td>${{ (line.unitPrice * (line.quantity ?? 0)).toFixed(2) }}</td>
+                <td data-label="Precio sin IVA">${{ line.unitPrice.toFixed(2) }}</td>
+                <td data-label="Subtotal">${{ (line.unitPrice * (line.quantity ?? 0)).toFixed(2) }}</td>
                 <td>
                   <button type="button" class="new-sale__remove" (click)="removeFromCart($index)" [attr.aria-label]="'Quitar ' + line.productName">
                     <app-icon name="close" [size]="18" />
@@ -105,6 +96,38 @@
         </table>
       </div>
     }
+
+    <details class="new-sale__extra">
+      <summary>Vender algo que no está en el catálogo</summary>
+      <div class="new-sale__picker new-sale__concept" role="group" aria-label="Concepto libre">
+        <input
+          class="new-sale__input new-sale__concept-name"
+          aria-label="Descripción del concepto"
+          maxlength="255"
+          placeholder="Concepto libre (no está en el catálogo)"
+          [ngModel]="conceptDescription()"
+          (ngModelChange)="conceptDescription.set($event)"
+        />
+        <input
+          type="number"
+          min="0.01"
+          step="0.01"
+          class="new-sale__input new-sale__concept-price"
+          aria-label="Precio del concepto sin IVA"
+          placeholder="Precio sin IVA"
+          [ngModel]="conceptPrice()"
+          (ngModelChange)="conceptPrice.set($event)"
+        />
+        <select class="new-sale__input new-sale__concept-vat" aria-label="IVA del concepto" [ngModel]="conceptVat()" (ngModelChange)="conceptVat.set($event)">
+          <option value="4">IVA 15%</option>
+          <option value="5">IVA 5%</option>
+          <option value="0">IVA 0%</option>
+          <option value="6">No objeto de IVA</option>
+          <option value="7">Exento de IVA</option>
+        </select>
+        <app-button variant="secondary" [disabled]="!canAddConcept()" (clicked)="addConcept()">Agregar concepto</app-button>
+      </div>
+    </details>
   </app-card>
 
   <app-card title="Resumen de venta">
@@ -213,3 +236,15 @@
     </app-button>
   </app-card>
 </div>
+
+@if (cart().length) {
+  <div class="new-sale__bar">
+    <div class="new-sale__bar-info">
+      <strong>${{ total().toFixed(2) }}</strong>
+      <span [class.new-sale__bar-error]="blocker()">{{ blocker() || (emitInvoice() ? 'Con factura' : 'Sin factura') }}</span>
+    </div>
+    <app-button [loading]="submitting()" [disabled]="!canConfirm()" (clicked)="confirmSale()">
+      {{ original() ? 'Guardar' : 'Cobrar' }}
+    </app-button>
+  </div>
+}

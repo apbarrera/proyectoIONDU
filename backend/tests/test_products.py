@@ -140,6 +140,20 @@ def test_listar_con_paginas_y_filtros(client, empresas, usuarios_empresa, catego
     assert nombres("search=%25") == []  # "%" se busca como texto, no como comodín
 
 
+def test_sellable_excluye_insumos_e_inactivos(client, empresas, usuarios_empresa, categoria_a):
+    a, _ = empresas
+    usuario = usuarios_empresa[a]
+    _crear_producto(client, usuario, a, categoria_a, sku="V1", name="Jugo")
+    _crear_producto(client, usuario, a, categoria_a, sku="I1", name="Azúcar", type="insumo")
+    inactivo = _crear_producto(client, usuario, a, categoria_a, sku="V2", name="Torta").json()
+    client.patch(f"/api/products/{inactivo['id']}", json={"active": False}, headers=_h(usuario, a))
+
+    response = client.get("/api/products?sellable=true", headers=_h(usuario, a))
+
+    assert [p["sku"] for p in response.json()["items"]] == ["V1"]
+    assert response.json()["total"] == 1
+
+
 def test_editar_solo_cambia_lo_enviado(client, empresas, usuarios_empresa, categoria_a):
     a, _ = empresas
     producto = _crear_producto(client, usuarios_empresa[a], a, categoria_a, salePrice=4.5).json()

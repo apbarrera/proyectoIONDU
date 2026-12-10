@@ -95,6 +95,21 @@ export class ProductsApiService {
     );
   }
 
+  /** Primeros productos que se pueden vender y coinciden con `search`, para elegir al vender. */
+  searchSellable(search: string, pageSize = 8): Observable<{ items: Product[]; total: number }> {
+    let params = new HttpParams().set('sellable', true).set('pageSize', pageSize);
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.http
+      .get<ProductPageDto>(`${this.baseUrl}/products`, { params })
+      .pipe(map((page) => ({ items: page.items.map((item) => this.toProduct(item)), total: page.total })));
+  }
+
+  getProductById(id: number): Observable<Product> {
+    return this.http
+      .get<ProductDto>(`${this.baseUrl}/products/${encodeURIComponent(id)}`)
+      .pipe(map((item) => this.toProduct(item)));
+  }
+
   createProduct(input: CreateProductInput): Observable<Product> {
     const body = {
       sku: input.sku,

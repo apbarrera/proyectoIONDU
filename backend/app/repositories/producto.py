@@ -61,6 +61,7 @@ class ProductoRepository:
         id_categoria: int | None = None,
         tipo: str | None = None,
         solo_stock_bajo: bool = False,
+        solo_vendibles: bool = False,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[list[tuple[Producto, str]], int]:
@@ -76,6 +77,9 @@ class ProductoRepository:
             stmt = stmt.where(
                 Producto.stock_minimo.is_not(None), Producto.stock_actual <= Producto.stock_minimo
             )
+
+        if solo_vendibles:
+            stmt = stmt.where(Producto.activo.is_(True), Producto.tipo != "INSUMO")
 
         total = self._db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
         filas = self._db.execute(

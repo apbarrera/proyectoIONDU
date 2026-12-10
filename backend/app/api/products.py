@@ -44,6 +44,7 @@ def list_products(
     category_id: Annotated[int | None, Query(alias="categoryId", gt=0)] = None,
     type: ProductType | None = None,
     low_stock: Annotated[bool, Query(alias="lowStock")] = False,
+    sellable: bool = False,
 ):
     return ProductoService(db, empresa_id).listar(
         page=page,
@@ -52,6 +53,7 @@ def list_products(
         category_id=category_id,
         type=type,
         low_stock=low_stock,
+        sellable=sellable,
     )
 
 

@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, of, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, forkJoin, of, map, startWith, switchMap } from 'rxjs';
 import { SalesService } from '../../services/sales.service';
 import { CustomersApiService, FINAL_CONSUMER_ID } from '../../services/customers-api.service';
 import { Customer } from '../../models/customer.model';
@@ -16,7 +17,7 @@ import { Card } from '../../../../shared/components/card/card';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Switch } from '../../../../shared/components/switch/switch';
-import { calculateSaleTotals } from '../../utils/sale-totals';
+import { calculateSaleTotals, rateFor, roundCents } from '../../utils/sale-totals';
 
 /** `AAAA-MM-DD` en Ecuador, `daysAgo` días atrás. */
 function ecuadorDay(daysAgo = 0): string {
@@ -57,12 +58,11 @@ export class NewSale {
   original = signal<Sale | null>(null);
   reason = signal('');
 
-  products = signal<Product[]>([]);
-  productsLoading = signal(true);
-
-  sellableProducts = computed(() => this.products().filter((p) => p.salePrice != null && p.active));
-
-  selectedProductId = signal<number | null>(null);
+  /** Texto del buscador y sus resultados: el servidor devuelve solo unos pocos. */
+  search = signal('');
+  results = signal<Product[]>([]);
+  totalResults = signal(0);
+  readonly #search$ = new Subject<string>();
   customerName = signal('');
   paymentMethod = signal<PaymentMethod>('efectivo');
   observation = signal('');
@@ -125,25 +125,59 @@ export class NewSale {
       (!this.original() || this.reason().trim().length >= 3),
   );
 
+  /** Qué falta para poder cobrar; se muestra junto al total fijo. */
+  blocker = computed(() => {
+    if (!this.cart().length) return 'Agrega un producto.';
+    const line = this.cart().find((l) => this.lineError(l));
+    if (line) return `${line.productName}: ${this.lineError(line)}`;
+    if (this.original() && this.reason().trim().length < 3) return 'Escribe el motivo de la corrección.';
+    return this.idError() || this.nameError() || this.emailError();
+  });
+
   constructor() {
-    this.productsApi.getProducts().subscribe({
-      next: (products) => {
-        this.products.set(products);
-        this.productsLoading.set(false);
-        if (this.correctingId) this.#loadOriginal(this.correctingId);
-      },
-      error: () => this.productsLoading.set(false),
-    });
+    this.#search$
+      .pipe(
+        debounceTime(250),
+        startWith(''),
+        switchMap((term) =>
+          this.productsApi.searchSellable(term).pipe(catchError(() => of({ items: [] as Product[], total: 0 }))),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ items, total }) => {
+        this.results.set(items);
+        this.totalResults.set(total);
+      });
+    if (this.correctingId) this.#loadOriginal(this.correctingId);
+  }
+
+  onSearch(term: string): void {
+    this.search.set(term);
+    this.#search$.next(term);
+  }
+
+  priceWithVat(product: Product): number {
+    return roundCents((product.salePrice ?? 0) * (1 + rateFor(product.vatPercentageCode) / 100));
   }
 
   /** Llena el formulario con la venta a corregir; los productos toman el precio actual. */
   #loadOriginal(id: number): void {
-    this.salesService.getSale(id).subscribe({
-      next: (sale) => {
+    this.salesService
+      .getSale(id)
+      .pipe(
+        switchMap((sale) => {
+          const requests = sale.items
+            .filter((item) => item.productId)
+            .map((item) => this.productsApi.getProductById(item.productId).pipe(catchError(() => of(null))));
+          return (requests.length ? forkJoin(requests) : of([])).pipe(map((products) => ({ sale, products })));
+        }),
+      )
+      .subscribe({
+      next: ({ sale, products }) => {
         this.original.set(sale);
         this.cart.set(
           sale.items.map((item) => {
-            const product = this.products().find((p) => p.id === item.productId);
+            const product = products.find((p) => p?.id === item.productId);
             return {
               productId: item.productId || null,
               productName: item.productName,
@@ -189,9 +223,8 @@ export class NewSale {
     });
   }
 
-  addToCart(): void {
-    const product = this.products().find((p) => p.id === this.selectedProductId());
-    if (!product || product.salePrice == null) return;
+  addToCart(product: Product): void {
+    if (product.salePrice == null) return;
 
     this.cart.update((lines) => {
       const existing = lines.find((l) => l.productId === product.id);
@@ -210,7 +243,7 @@ export class NewSale {
         },
       ];
     });
-    this.selectedProductId.set(null);
+    if (this.search()) this.onSearch('');
   }
 
   addConcept(): void {

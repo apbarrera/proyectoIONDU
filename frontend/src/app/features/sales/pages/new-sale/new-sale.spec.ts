@@ -143,6 +143,23 @@ describe('NewSale', () => {
     expect(req.request.body).toMatchObject({ customerId: 4, reason: 'Cantidad mal' });
   });
 
+  it('busca en el servidor solo productos vendibles y agrega el elegido con su stock', () => {
+    const req = httpMock.expectOne((r) => r.url === '/api/products');
+    expect(req.request.params.get('sellable')).toBe('true');
+    expect(req.request.params.get('pageSize')).toBe('8');
+    req.flush({
+      items: [{ id: 3, sku: 'J1', name: 'Jugo', type: 'venta', salePrice: 1.5, vatPercentageCode: '4', currentStock: 8, active: true }],
+      total: 1,
+    });
+
+    const [jugo] = component.results();
+    expect(component.priceWithVat(jugo)).toBe(1.73);
+
+    component.addToCart(jugo);
+    expect(component.cart()[0]).toMatchObject({ productId: 3, quantity: 1, availableStock: 8 });
+    expect(component.blocker()).toBe('');
+  });
+
   it('no deja cobrar una cantidad distinta de la que se ve (vacía, cero o mayor que el stock)', () => {
     component.cart.set([line]);
     for (const quantity of [null, 0, -1, 6, 1.005]) {

@@ -12,3 +12,10 @@
     margin-bottom: var(--space-4);
   }
 }
+
+// El botón del asistente sube cuando hay una barra de cobro fija, para no taparla.
+@media (max-width: 1024px) {
+  :root:has(.new-sale__bar) {
+    --fab-offset: 80px;
+  }
+}

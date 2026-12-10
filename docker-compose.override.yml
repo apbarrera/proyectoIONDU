@@ -71,7 +71,7 @@ services:
 
   # Servidor IMAP/SMTP de pruebas para la lectura de facturas por correo (RF-3.2).
   # Opcional: perfil "correo". Acepta cualquier usuario y clave; los buzones se crean al
-  # recibir el primer correo. En Configuración → Empresa: servidor greenmail, puerto 3143,
+  # recibir el primer correo. En Configuración → Correo de facturas: servidor greenmail, puerto 3143,
   # seguridad "ninguna". Para enviarle una factura: SMTP greenmail:3025.
   greenmail:
     image: greenmail/standalone:2.1.2

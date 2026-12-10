@@ -143,6 +143,27 @@ describe('NewSale', () => {
     expect(req.request.body).toMatchObject({ customerId: 4, reason: 'Cantidad mal' });
   });
 
+  it('no deja cobrar una cantidad distinta de la que se ve (vacía, cero o mayor que el stock)', () => {
+    component.cart.set([line]);
+    for (const quantity of [null, 0, -1, 6, 1.005]) {
+      component.updateQuantity(0, quantity);
+      expect(component.cart()[0].quantity).toBe(quantity);
+      expect(component.canConfirm()).toBe(false);
+    }
+
+    component.updateQuantity(0, 0.5);
+    expect(component.canConfirm()).toBe(true);
+    expect(component.subtotal()).toBe(12.5);
+  });
+
+  it('los botones − y + no bajan de cero', () => {
+    component.cart.set([line]);
+    component.stepQuantity(0, -1);
+    expect(component.cart()[0].quantity).toBe(1);
+    component.stepQuantity(0, 1);
+    expect(component.cart()[0].quantity).toBe(2);
+  });
+
   it('registra la venta enviando productId y cantidad, sin precio, y con consumidor final como null', () => {
     component.cart.set([{ ...line, productId: 12, quantity: 2 }]);
     component.confirmSale();

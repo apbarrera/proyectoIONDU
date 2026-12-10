@@ -69,19 +69,31 @@
           <tbody>
             @for (line of cart(); track $index) {
               <tr>
-                <td>{{ line.productName }}</td>
                 <td>
-                  <input
-                    type="number"
-                    min="1"
-                    class="new-sale__qty"
-                    [attr.aria-label]="'Cantidad de ' + line.productName"
-                    [ngModel]="line.quantity"
-                    (ngModelChange)="updateQuantity($index, $event)"
-                  />
+                  {{ line.productName }}
+                  @if (lineError(line); as error) {
+                    <p class="new-sale__line-error" role="alert">{{ error }}</p>
+                  }
+                </td>
+                <td>
+                  <div class="new-sale__stepper">
+                    <button type="button" (click)="stepQuantity($index, -1)" [attr.aria-label]="'Restar uno de ' + line.productName">−</button>
+                    <input
+                      type="number"
+                      inputmode="decimal"
+                      min="0.01"
+                      step="any"
+                      class="new-sale__qty"
+                      [attr.aria-label]="'Cantidad de ' + line.productName"
+                      [attr.aria-invalid]="!!lineError(line)"
+                      [ngModel]="line.quantity"
+                      (ngModelChange)="updateQuantity($index, $event)"
+                    />
+                    <button type="button" (click)="stepQuantity($index, 1)" [attr.aria-label]="'Sumar uno a ' + line.productName">+</button>
+                  </div>
                 </td>
                 <td>${{ line.unitPrice.toFixed(2) }}</td>
-                <td>${{ (line.unitPrice * line.quantity).toFixed(2) }}</td>
+                <td>${{ (line.unitPrice * (line.quantity ?? 0)).toFixed(2) }}</td>
                 <td>
                   <button type="button" class="new-sale__remove" (click)="removeFromCart($index)" [attr.aria-label]="'Quitar ' + line.productName">
                     <app-icon name="close" [size]="18" />

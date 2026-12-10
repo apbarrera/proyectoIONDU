@@ -28,7 +28,8 @@ interface CartLine {
   productId: number | null;
   productName: string;
   unitPrice: number;
-  quantity: number;
+  /** `null` mientras el campo está vacío. */
+  quantity: number | null;
   availableStock: number;
   vatPercentageCode?: string;
   discount?: number;
@@ -88,7 +89,9 @@ export class NewSale {
   readonly minDate = ecuadorDay(365);
 
   /** Vista previa con la tarifa de IVA de cada producto (el backend recalcula al registrar). */
-  totals = computed(() => calculateSaleTotals(this.cart()));
+  totals = computed(() =>
+    calculateSaleTotals(this.cart().map((l) => ({ ...l, quantity: Math.max(l.quantity ?? 0, 0) }))),
+  );
   subtotal = computed(() => this.totals().subtotal);
   ivaAmount = computed(() => this.totals().iva);
   total = computed(() => this.totals().total);
@@ -115,6 +118,7 @@ export class NewSale {
   canConfirm = computed(
     () =>
       this.cart().length > 0 &&
+      this.cart().every((l) => !this.lineError(l)) &&
       !this.idError() &&
       !this.emailError() &&
       !this.nameError() &&
@@ -145,7 +149,8 @@ export class NewSale {
               productName: item.productName,
               unitPrice: product?.salePrice ?? item.unitPrice,
               quantity: item.quantity,
-              availableStock: product?.currentStock ?? 0,
+              // Al corregir, lo vendido en la original vuelve al stock.
+              availableStock: (product?.currentStock ?? 0) + item.quantity,
               vatPercentageCode: item.vatPercentageCode,
               discount: item.discount,
             };
@@ -191,7 +196,7 @@ export class NewSale {
     this.cart.update((lines) => {
       const existing = lines.find((l) => l.productId === product.id);
       if (existing) {
-        return lines.map((l) => (l.productId === product.id ? { ...l, quantity: l.quantity + 1 } : l));
+        return lines.map((l) => (l.productId === product.id ? { ...l, quantity: (l.quantity ?? 0) + 1 } : l));
       }
       return [
         ...lines,
@@ -225,9 +230,22 @@ export class NewSale {
     this.conceptPrice.set(null);
   }
 
-  updateQuantity(index: number, quantity: number): void {
-    if (quantity < 1) return;
+  /** Lo escrito se guarda tal cual: si no vale, la línea lo avisa y no se puede cobrar. */
+  updateQuantity(index: number, quantity: number | null): void {
     this.cart.update((lines) => lines.map((l, i) => (i === index ? { ...l, quantity } : l)));
+  }
+
+  stepQuantity(index: number, delta: 1 | -1): void {
+    const next = Math.round(((this.cart()[index].quantity ?? 0) + delta) * 100) / 100;
+    if (next > 0) this.updateQuantity(index, next);
+  }
+
+  lineError(line: CartLine): string {
+    const quantity = line.quantity;
+    if (quantity === null || !(quantity > 0)) return 'Escribe una cantidad mayor que 0.';
+    if (Math.round(quantity * 100) / 100 !== quantity) return 'Usa máximo 2 decimales.';
+    if (line.productId !== null && quantity > line.availableStock) return `Solo quedan ${line.availableStock}.`;
+    return '';
   }
 
   removeFromCart(index: number): void {
@@ -251,10 +269,10 @@ export class NewSale {
             customerId: customer?.id ?? (invoice ? null : (original?.customerId ?? null)),
             items: this.cart().map((l) => ({
               ...(l.productId !== null
-                ? { productId: l.productId, quantity: l.quantity }
+                ? { productId: l.productId, quantity: l.quantity! }
                 : {
                     description: l.productName,
-                    quantity: l.quantity,
+                    quantity: l.quantity!,
                     unitPrice: l.unitPrice,
                     vatPercentageCode: l.vatPercentageCode!,
                   }),

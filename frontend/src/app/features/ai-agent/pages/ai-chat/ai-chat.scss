@@ -69,6 +69,7 @@
 
 .ai-chat__input {
   flex: 1;
+  min-width: 0;
   height: 42px;
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border);
@@ -79,6 +80,7 @@
 
 .ai-chat__recording {
   flex: 1;
+  min-width: 0;
   height: 42px;
   display: flex;
   align-items: center;

@@ -12,5 +12,7 @@
     </main>
   </div>
 
-  <app-floating-ai-panel />
+  @if (!onAiPage()) {
+    <app-floating-ai-panel />
+  }
 </div>

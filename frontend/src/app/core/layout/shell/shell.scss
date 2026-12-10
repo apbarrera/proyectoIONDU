@@ -32,5 +32,7 @@
 @media (max-width: 640px) {
   .shell__content {
     padding: var(--space-4);
+    // Deja libre el botón flotante del agente: tapaba la última acción de la página.
+    padding-bottom: calc(var(--space-5) + 72px);
   }
 }

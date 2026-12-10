@@ -181,7 +181,7 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 
 ### C. Pruebas pendientes
 1. Instalar la PWA en el celular y comprobar el service worker y la limpieza de caché al cerrar sesión.
-2. Revisión visual en móvil de Gastos, Inventario, Agente IA y Configuración.
+2. Revisar en un celular real. En emulación (360 px, 09/12/2026) ya se revisaron las pantallas y se corrigió el botón flotante, que tapaba el micrófono del Agente IA y la confirmación de una venta.
 3. Agente de IA con voces reales y con ruido de fondo.
 4. Esquema del agente (`pattern` en los textos) contra la API de OpenAI en modo estricto.
 

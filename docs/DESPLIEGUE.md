@@ -133,12 +133,10 @@ Con el `.env` completo (en Coolify, desde la terminal del servicio `api`, sin el
    ALTER ROLE iondu_worker LOGIN PASSWORD '<clave del worker>';
    ```
 
-3. **Crear la empresa.** Todavía no hay pantalla ni script para esto; se hace en el mismo editor SQL:
+3. **Crear la empresa** (anota el id que muestra; se repite por cada empresa nueva):
 
-   ```sql
-   INSERT INTO empresa (razon_social, ruc, correo_electronico)
-   VALUES ('<razón social>', '<RUC de 13 dígitos>', '<correo>')
-   RETURNING id_empresa;
+   ```bash
+   docker compose -f docker-compose.yml run --rm --no-deps api python -m scripts.crear_empresa      --ruc <RUC de 13 dígitos> --razon-social "<razón social>" --correo <correo>
    ```
 
 4. **Crear el primer Administrador** (pide la contraseña sin mostrarla; `--empresa` es el id del paso 3):

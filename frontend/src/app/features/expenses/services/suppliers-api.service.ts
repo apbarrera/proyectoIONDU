@@ -4,7 +4,8 @@ import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { SKIP_ERROR_TOAST } from '../../../core/utils/api-error.util';
-import { PageDto, fetchAllPages } from '../../../core/utils/pagination.util';
+import { PageDto } from '../../../core/utils/pagination.util';
+import { PAGE_SIZE } from '../../../core/utils/paged-list';
 import { Supplier } from '../models/expense.model';
 
 export interface CreateSupplierInput {
@@ -36,13 +37,11 @@ export class SuppliersApiService {
       );
   }
 
-  /** Todos los proveedores de la empresa (de 100 en 100). */
-  list(): Observable<Supplier[]> {
-    return fetchAllPages<Supplier>((page) =>
-      this.http.get<PageDto<Supplier>>(this.baseUrl, {
-        params: new HttpParams().set('page', page).set('pageSize', 100),
-      }),
-    );
+  /** Una página, filtrada en el servidor. */
+  listPage(page: number, search: string, pageSize = PAGE_SIZE): Observable<PageDto<Supplier>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search) params = params.set('search', search);
+    return this.http.get<PageDto<Supplier>>(this.baseUrl, { params });
   }
 
   create(input: CreateSupplierInput): Observable<Supplier> {

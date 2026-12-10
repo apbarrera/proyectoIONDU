@@ -7,6 +7,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.models import MovimientoInventario, Producto, UsuarioEmpresa
+from app.repositories.comun import contiene_texto
 
 # Tipos guardados en movimiento_inventario.tipo_movimiento. La cantidad siempre es > 0
 # (restricción de la base); el tipo dice si entra o sale.
@@ -75,6 +76,7 @@ class InventarioRepository:
         *,
         id_producto: int | None = None,
         tipos: tuple[str, ...] | None = None,
+        buscar: str | None = None,
         desde: datetime | None = None,
         hasta: datetime | None = None,
         offset: int = 0,
@@ -93,6 +95,21 @@ class InventarioRepository:
             stmt = stmt.where(sub.c.fecha >= desde)
         if hasta is not None:
             stmt = stmt.where(sub.c.fecha < hasta)
+        if buscar:  # filtra qué filas se ven, no cambia el stock calculado
+            stmt = stmt.where(
+                sub.c.id_movimiento.in_(
+                    select(MovimientoInventario.id_movimiento)
+                    .join(
+                        Producto,
+                        (Producto.id_producto == MovimientoInventario.id_producto)
+                        & (Producto.id_empresa == MovimientoInventario.id_empresa),
+                    )
+                    .where(
+                        MovimientoInventario.id_empresa == self._empresa_id,
+                        contiene_texto(buscar, Producto.nombre, MovimientoInventario.motivo),
+                    )
+                )
+            )
         total = self._db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
         ids = self._db.execute(
             stmt.order_by(sub.c.fecha.desc(), sub.c.id_movimiento.desc())

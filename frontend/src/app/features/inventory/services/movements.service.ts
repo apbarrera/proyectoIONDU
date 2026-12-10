@@ -1,9 +1,10 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { fetchAllPages } from '../../../core/utils/pagination.util';
+import { PageDto } from '../../../core/utils/pagination.util';
+import { PAGE_SIZE } from '../../../core/utils/paged-list';
 import { BackendMovementType, InventoryMovement } from '../models/movement.model';
 
 export interface MovementDto {
@@ -47,30 +48,18 @@ export class MovementsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/inventory/movements`;
 
-  #movements = signal<InventoryMovement[]>([]);
-  readonly movements = this.#movements.asReadonly();
-
-  /** Descarga todo el historial (el más reciente primero) y actualiza `movements`. */
-  getMovements(type?: BackendMovementType): Observable<InventoryMovement[]> {
-    return fetchAllPages<MovementDto>((page) => {
-      let params = new HttpParams().set('page', page).set('pageSize', 100);
-      if (type) params = params.set('type', type);
-      return this.http.get<{ items: MovementDto[]; total: number; page: number; pageSize: number }>(this.baseUrl, {
-        params,
-      });
-    }).pipe(
-      map((items) => items.map(toMovement)),
-      tap((movements) => {
-        if (!type) this.#movements.set(movements);
-      }),
-    );
+  /** Una página del historial, el más reciente primero. */
+  listPage(page: number, search: string, type?: BackendMovementType): Observable<PageDto<InventoryMovement>> {
+    let params = new HttpParams().set('page', page).set('pageSize', PAGE_SIZE);
+    if (search) params = params.set('search', search);
+    if (type) params = params.set('type', type);
+    return this.http
+      .get<PageDto<MovementDto>>(this.baseUrl, { params })
+      .pipe(map((result) => ({ ...result, items: result.items.map(toMovement) })));
   }
 
   /** Entrada o salida manual (RF-4.3). El backend actualiza el stock en la misma transacción. */
   record(input: ManualMovementInput): Observable<InventoryMovement> {
-    return this.http.post<MovementDto>(this.baseUrl, input).pipe(
-      map(toMovement),
-      tap((movement) => this.#movements.update((list) => [movement, ...list])),
-    );
+    return this.http.post<MovementDto>(this.baseUrl, input).pipe(map(toMovement));
   }
 }

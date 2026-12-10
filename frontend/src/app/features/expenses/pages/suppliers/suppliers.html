@@ -11,7 +11,11 @@
 
 <app-data-table
   [columns]="columns"
-  [rows]="suppliers()"
+  [rows]="list.rows()"
+  [serverTotal]="list.total()"
+  [serverPage]="list.page()"
+  [loading]="list.loading()"
+  (pageChange)="list.go($event)"
   [trackBy]="trackById"
   [clickableRows]="true"
   emptyTitle="Todavía no hay proveedores. Se crean al registrar un gasto o con «Nuevo proveedor»."

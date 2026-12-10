@@ -54,6 +54,11 @@
 <h3 class="adjustments__history-title">Historial de ajustes</h3>
 <app-data-table
   [columns]="columns"
-  [rows]="adjustmentsService.adjustments()"
+  [rows]="list.rows()"
+  [serverTotal]="list.total()"
+  [serverPage]="list.page()"
+  [loading]="list.loading()"
+  (pageChange)="list.go($event)"
+  searchPlaceholder="Buscar por producto o motivo…"
   emptyTitle="Todavía no se han registrado ajustes."
 />

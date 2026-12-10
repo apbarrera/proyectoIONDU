@@ -4,6 +4,7 @@ import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { Product, ProductType } from '../models/product.model';
+import { PAGE_SIZE } from '../../../core/utils/paged-list';
 
 export interface ProductCategory {
   id: number;
@@ -93,6 +94,16 @@ export class ProductsApiService {
       reduce((all, result) => [...all, ...result.items], [] as ProductDto[]),
       map((items) => items.map((item) => this.toProduct(item))),
     );
+  }
+
+  /** Una página de la tabla de productos, filtrada en el servidor. */
+  listProducts(page: number, search: string, type: ProductType | null, pageSize = PAGE_SIZE) {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search) params = params.set('search', search);
+    if (type) params = params.set('type', type);
+    return this.http
+      .get<ProductPageDto>(`${this.baseUrl}/products`, { params })
+      .pipe(map((result) => ({ items: result.items.map((item) => this.toProduct(item)), total: result.total })));
   }
 
   /** Primeros productos que se pueden vender y coinciden con `search`, para elegir al vender. */

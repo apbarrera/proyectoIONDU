@@ -8,6 +8,7 @@ import { Button } from '../../../../shared/components/button/button';
 import { Card } from '../../../../shared/components/card/card';
 import { DataTable, DataTableColumn } from '../../../../shared/components/data-table/data-table';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { pagedList } from '../../../../core/utils/paged-list';
 import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
@@ -21,6 +22,8 @@ export class Adjustments {
   adjustmentsService = inject(AdjustmentsService);
   private confirmDialog = inject(ConfirmDialogService);
   private toast = inject(ToastService);
+
+  readonly list = pagedList<StockAdjustment>((page, search) => this.adjustmentsService.listPage(page, search));
 
   selectedProductId = signal<number | null>(null);
   newStock = signal(0);
@@ -44,7 +47,6 @@ export class Adjustments {
 
   constructor() {
     this.productsService.refresh();
-    this.adjustmentsService.getAdjustments().subscribe();
   }
 
   onProductChange(id: number): void {
@@ -69,6 +71,7 @@ export class Adjustments {
         this.adjustmentsService.createAdjustment(product.id, this.newStock(), this.reason()).subscribe({
           next: (adjustment) => {
             this.toast.success('Ajuste registrado.');
+            this.list.reset();
             this.reason.set('');
             this.newStock.set(adjustment.newStock);
           },

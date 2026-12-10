@@ -11,7 +11,11 @@
 
 <app-data-table
   [columns]="columns"
-  [rows]="customers()"
+  [rows]="list.rows()"
+  [serverTotal]="list.total()"
+  [serverPage]="list.page()"
+  [loading]="list.loading()"
+  (pageChange)="list.go($event)"
   [trackBy]="trackById"
   [clickableRows]="true"
   emptyTitle="Todavía no hay clientes. Se crean al vender o con «Nuevo cliente»."

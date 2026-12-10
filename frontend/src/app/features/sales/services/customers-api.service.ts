@@ -4,7 +4,8 @@ import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { SKIP_ERROR_TOAST } from '../../../core/utils/api-error.util';
-import { PageDto, fetchAllPages } from '../../../core/utils/pagination.util';
+import { PageDto } from '../../../core/utils/pagination.util';
+import { PAGE_SIZE } from '../../../core/utils/paged-list';
 import { CreateCustomerInput, Customer, UpdateCustomerInput } from '../models/customer.model';
 
 /** Identificación del consumidor final que exige el SRI (13 nueves). */
@@ -30,13 +31,11 @@ export class CustomersApiService {
       );
   }
 
-  /** Todos los clientes de la empresa (de 100 en 100). */
-  list(): Observable<Customer[]> {
-    return fetchAllPages<Customer>((page) =>
-      this.http.get<PageDto<Customer>>(this.baseUrl, {
-        params: new HttpParams().set('page', page).set('pageSize', 100),
-      }),
-    );
+  /** Una página, filtrada en el servidor. */
+  listPage(page: number, search: string, pageSize = PAGE_SIZE): Observable<PageDto<Customer>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search) params = params.set('search', search);
+    return this.http.get<PageDto<Customer>>(this.baseUrl, { params });
   }
 
   create(input: CreateCustomerInput): Observable<Customer> {

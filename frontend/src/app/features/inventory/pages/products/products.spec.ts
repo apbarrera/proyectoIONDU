@@ -38,7 +38,7 @@ describe('Products', () => {
 
   const apiMock = {
     getCategories: vi.fn(),
-    getProducts: vi.fn(),
+    listProducts: vi.fn(),
     createCategory: vi.fn(),
     createProduct: vi.fn(),
     updateProduct: vi.fn(),
@@ -47,7 +47,7 @@ describe('Products', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     apiMock.getCategories.mockReturnValue(of(categories));
-    apiMock.getProducts.mockReturnValue(of([producto()]));
+    apiMock.listProducts.mockReturnValue(of({ items: [producto()], total: 1 }));
     apiMock.createCategory.mockReturnValue(
       of({ id: 5, name: 'Nueva', description: null }),
     );
@@ -113,11 +113,11 @@ describe('Products', () => {
 
   it('crea el componente y carga productos y categorías', () => {
     expect(component).toBeTruthy();
-    expect(apiMock.getProducts).toHaveBeenCalled();
+    expect(apiMock.listProducts).toHaveBeenCalledWith(1, '', null);
     expect(apiMock.getCategories).toHaveBeenCalled();
-    expect(component.products()).toHaveLength(1);
+    expect(component.list.rows()).toHaveLength(1);
     expect(component.categories()).toEqual(categories);
-    expect(component.loading()).toBe(false);
+    expect(component.list.loading()).toBe(false);
   });
 
   it('usa venta como tipo predeterminado al crear un producto', () => {
@@ -126,17 +126,11 @@ describe('Products', () => {
     expect(component.form.controls.type.value).toBe('venta');
   });
 
-  it('filtra los productos del tipo ambos', () => {
-    component.products.set([
-      producto({ id: 1, type: 'venta' }),
-      producto({ id: 2, type: 'ambos' }),
-      producto({ id: 3, type: 'insumo', salePrice: null }),
-    ]);
+  it('pide al servidor los productos del tipo elegido, desde la primera página', () => {
+    component.list.page.set(3);
+    component.filterByType('ambos');
 
-    component.typeFilter.set('ambos');
-
-    expect(component.filteredProducts()).toHaveLength(1);
-    expect(component.filteredProducts()[0].type).toBe('ambos');
+    expect(apiMock.listProducts).toHaveBeenLastCalledWith(1, '', 'ambos');
   });
 
   it('crea un insumo enviando precio de venta cero y stock inicial', () => {

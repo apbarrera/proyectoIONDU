@@ -30,32 +30,33 @@ describe('Inventario conectado a la API', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('MovementsService descarga el historial y renombra reason a reference', () => {
+  it('MovementsService pide una página y renombra reason a reference', () => {
     const service = TestBed.inject(MovementsService);
-    service.getMovements().subscribe();
-    httpMock
-      .expectOne((r) => r.url === '/api/inventory/movements')
-      .flush({ items: [movementDto()], total: 1, page: 1, pageSize: 100 });
+    let items: unknown[] = [];
+    service.listPage(2, 'café').subscribe((page) => (items = page.items));
+    const req = httpMock.expectOne((r) => r.url === '/api/inventory/movements');
+    expect(req.request.params.get('page')).toBe('2');
+    expect(req.request.params.get('search')).toBe('café');
+    req.flush({ items: [movementDto()], total: 11, page: 2, pageSize: 10 });
 
-    expect(service.movements()[0]).toEqual(
+    expect(items[0]).toEqual(
       expect.objectContaining({ id: 31, productId: 5, reference: 'Merma', quantity: -2.5 }),
     );
   });
 
-  it('MovementsService registra una entrada manual y la agrega al historial', () => {
+  it('MovementsService registra una entrada manual', () => {
     const service = TestBed.inject(MovementsService);
     service.record({ productId: 5, type: 'entrada', quantity: 3, reason: 'Compra' }).subscribe();
 
     const req = httpMock.expectOne((r) => r.url === '/api/inventory/movements' && r.method === 'POST');
     expect(req.request.body).toEqual({ productId: 5, type: 'entrada', quantity: 3, reason: 'Compra' });
     req.flush(movementDto({ type: 'entrada', quantity: 3, resultingStock: 15.5, reason: 'Compra' }));
-
-    expect(service.movements().length).toBe(1);
   });
 
   it('AdjustmentsService arma el historial de ajustes desde los movimientos de tipo ajuste', () => {
     const service = TestBed.inject(AdjustmentsService);
-    service.getAdjustments().subscribe();
+    let items: unknown[] = [];
+    service.listPage(1, '').subscribe((page) => (items = page.items));
 
     const req = httpMock.expectOne((r) => r.url === '/api/inventory/movements');
     expect(req.request.params.get('type')).toBe('ajuste');
@@ -66,7 +67,7 @@ describe('Inventario conectado a la API', () => {
       pageSize: 100,
     });
 
-    expect(service.adjustments()[0]).toEqual(
+    expect(items[0]).toEqual(
       expect.objectContaining({ previousStock: 10, newStock: 7, quantityDelta: -3, reason: 'Conteo' }),
     );
   });
@@ -91,7 +92,5 @@ describe('Inventario conectado a la API', () => {
       createdBy: 'Ana Torres',
     });
 
-    expect(refresh).toHaveBeenCalled();
-    expect(service.adjustments()[0].id).toBe(32);
-  });
+    expect(refresh).toHaveBeenCalled();  });
 });

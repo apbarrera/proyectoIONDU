@@ -41,6 +41,7 @@ def list_movements(
     page_size: Annotated[int, Query(alias="pageSize", ge=1, le=100)] = 20,
     product_id: Annotated[int | None, Query(alias="productId", gt=0)] = None,
     type: Annotated[MovementType | None, Query()] = None,
+    search: Annotated[str | None, Query(max_length=100)] = None,
     desde: Annotated[date | None, Query(alias="from")] = None,  # "from" es palabra reservada
     hasta: Annotated[date | None, Query(alias="to")] = None,
 ):
@@ -49,6 +50,7 @@ def list_movements(
         page_size=page_size,
         product_id=product_id,
         type=type,
+        search=search,
         desde=desde,
         hasta=hasta,
     )

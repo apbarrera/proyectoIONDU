@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { SuppliersApiService, UpdateSupplierInput } from '../../services/suppliers-api.service';
 import { Supplier } from '../../models/expense.model';
+import { pagedList } from '../../../../core/utils/paged-list';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../shared/components/button/button';
@@ -32,8 +33,9 @@ export class Suppliers {
 
   readonly trackById = (row: Supplier): string => String(row.id);
 
-  suppliers = signal<Supplier[]>([]);
-  loading = signal(true);
+  readonly list = pagedList<Supplier>((page, search) => this.api.listPage(page, search));
+  readonly suppliers = this.list.rows;
+  readonly loading = this.list.loading;
   saving = signal(false);
 
   /** `null`: formulario cerrado; `'new'`: proveedor nuevo; número: id del proveedor que se edita. */
@@ -58,21 +60,6 @@ export class Suppliers {
     { key: 'phone', header: 'Teléfono', cell: (s) => s.phone ?? '—' },
     { key: 'email', header: 'Correo', cell: (s) => s.email ?? '—' },
   ];
-
-  constructor() {
-    this.load();
-  }
-
-  load(): void {
-    this.loading.set(true);
-    this.api.list().subscribe({
-      next: (list) => {
-        this.suppliers.set(list);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
-  }
 
   openNew(): void {
     this.form.reset({ identification: '', name: '', address: '', phone: '', email: '' });
@@ -146,10 +133,10 @@ export class Suppliers {
     request$.subscribe({
       next: (saved) => {
         this.saving.set(false);
-        this.suppliers.update((list) =>
-          current ? list.map((s) => (s.id === saved.id ? saved : s)) : [saved, ...list],
-        );
-        this.toast.success(current ? 'Proveedor actualizado.' : 'Proveedor registrado.');
+        // El orden y las páginas los decide el servidor: un alta obliga a volver a pedirlas.
+        if (current) this.suppliers.update((list) => list.map((item) => (item.id === saved.id ? saved : item)));
+        else this.list.reload();
+                this.toast.success(current ? 'Proveedor actualizado.' : 'Proveedor registrado.');
         if (saved.identificationWarning) this.toast.warning(saved.identificationWarning);
         this.close();
       },

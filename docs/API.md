@@ -594,7 +594,7 @@ historial siempre cuadra con el stock (DECISIONES 2.15). Registrar un movimiento
 
 | Estado | Método y ruta | Qué hace | Respuesta |
 |---|---|---|---|
-| ✅ | `GET /api/inventory/movements` | Historial paginado, el más reciente primero. Filtros: `productId`, `type` (`entrada`, `salida`, `ajuste`, `venta`, `compra`, `anulacion`), `from`, `to` (fechas de Ecuador) | `200` con `Page<InventoryMovement>` |
+| ✅ | `GET /api/inventory/movements` | Historial paginado, el más reciente primero. Filtros: `search` (producto o motivo), `productId`, `type` (`entrada`, `salida`, `ajuste`, `venta`, `compra`, `anulacion`), `from`, `to` (fechas de Ecuador) | `200` con `Page<InventoryMovement>` |
 | ✅ | `GET /api/inventory/movements/{id}` | Un movimiento | `200` o `404` |
 | ✅ | `POST /api/inventory/movements` | Entrada o salida manual (RF-4.3): `{ "productId", "type": "entrada" \| "salida", "quantity" (> 0), "reason" }` | `201` con `InventoryMovement` |
 | ✅ | `POST /api/inventory/adjustments` | **Solo Administrador** (RF-4.8). Ajuste al conteo físico: `{ "productId", "newStock" (≥ 0), "reason" }`. Se envía el stock real, no la diferencia | `201` con `StockAdjustment` |

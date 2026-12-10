@@ -170,6 +170,24 @@ def test_historial_con_stock_resultante_y_filtros(client, empresas, admin):
     assert len(historial()) == 4
 
 
+def test_historial_se_busca_por_producto_o_motivo(client, empresas, admin):
+    a, _ = empresas
+    cafe = _producto(client, a, "CAF-250", 10)
+    _mover(client, admin, cafe, "entrada", 5, motivo="Compra a proveedor")
+    _mover(client, admin, cafe, "salida", 1, motivo="Merma")
+
+    def buscar(texto: str) -> dict:
+        return client.get(
+            "/api/inventory/movements", params={"search": texto}, headers=_h(a)
+        ).json()
+
+    merma = buscar("merma")
+    # La búsqueda no altera el stock que quedó después del movimiento.
+    assert [(m["quantity"], m["resultingStock"]) for m in merma["items"]] == [(-1, 14)]
+    assert merma["total"] == 1
+    assert buscar("no existe")["total"] == 0
+
+
 def test_producto_de_otra_empresa(client, empresas, admin):
     a, b = empresas
     ajeno = _producto(client, b)

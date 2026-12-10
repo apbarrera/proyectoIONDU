@@ -7,6 +7,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { Button } from '../../../../shared/components/button/button';
 import { Card } from '../../../../shared/components/card/card';
 import { DataTable, DataTableColumn } from '../../../../shared/components/data-table/data-table';
+import { pagedList } from '../../../../core/utils/paged-list';
 import { ToastService } from '../../../../core/services/toast.service';
 
 const TYPE_LABELS: Record<MovementType, string> = {
@@ -27,7 +28,7 @@ export class Movements {
   productsService = inject(ProductsService);
   private toast = inject(ToastService);
 
-  loading = signal(true);
+  readonly list = pagedList<InventoryMovement>((page, search) => this.movementsService.listPage(page, search));
   submitting = signal(false);
 
   // Formulario de entrada o salida manual (RF-4.3).
@@ -59,10 +60,6 @@ export class Movements {
 
   constructor() {
     this.productsService.refresh();
-    this.movementsService.getMovements().subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false),
-    });
   }
 
   submit(): void {
@@ -86,6 +83,7 @@ export class Movements {
           this.quantity.set(null);
           this.reason.set('');
           this.submitting.set(false);
+          this.list.reset();
           this.productsService.refresh();
         },
         // El interceptor ya mostró el motivo (por ejemplo, stock insuficiente).

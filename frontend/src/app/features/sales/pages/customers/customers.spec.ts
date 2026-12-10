@@ -91,7 +91,7 @@ describe('Customers', () => {
     expect(component.editing()).toBeNull();
   });
 
-  it('crea un cliente nuevo y lo agrega al inicio', () => {
+  it('crea un cliente nuevo y vuelve a pedir la página', () => {
     component.openNew();
     component.form.setValue({
       identificationType: 'ruc',
@@ -124,7 +124,11 @@ describe('Customers', () => {
       }),
     );
 
-    expect(component.customers().map((c) => c.id)).toEqual([2, 1]);
+    // La lista se vuelve a pedir: el servidor decide el orden y las páginas.
+    httpMock
+      .expectOne((r) => r.url === '/api/customers' && r.method === 'GET')
+      .flush({ items: [customer(2), customer(1)], total: 2, page: 1, pageSize: 10 });
+    expect(component.customers().map((item) => item.id)).toEqual([2, 1]);
   });
 
   it('no envía un correo con formato inválido', () => {

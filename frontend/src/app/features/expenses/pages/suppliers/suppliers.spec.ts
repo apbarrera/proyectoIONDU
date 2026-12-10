@@ -58,7 +58,7 @@ describe('Suppliers', () => {
     expect(component.editing()).toBeNull();
   });
 
-  it('crea un proveedor nuevo y lo agrega al inicio', () => {
+  it('crea un proveedor nuevo y vuelve a pedir la página', () => {
     component.openNew();
     component.form.setValue({
       identification: '1710034065',
@@ -81,7 +81,11 @@ describe('Suppliers', () => {
       supplier(2, { identification: '1710034065', name: 'Juan Pérez', email: 'juan@correo.ec' }),
     );
 
-    expect(component.suppliers().map((s) => s.id)).toEqual([2, 1]);
+    // La lista se vuelve a pedir: el servidor decide el orden y las páginas.
+    httpMock
+      .expectOne((r) => r.url === '/api/suppliers' && r.method === 'GET')
+      .flush({ items: [supplier(2), supplier(1)], total: 2, page: 1, pageSize: 10 });
+    expect(component.suppliers().map((item) => item.id)).toEqual([2, 1]);
   });
 
   it('no envía un RUC con un número de dígitos inválido', () => {

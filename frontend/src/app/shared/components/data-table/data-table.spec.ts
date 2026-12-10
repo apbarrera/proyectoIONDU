@@ -21,4 +21,18 @@ describe('DataTable', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('con paginación del servidor no recorta las filas y pide la página elegida', () => {
+    fixture.componentRef.setInput('rows', [1, 2, 3]);
+    fixture.componentRef.setInput('serverTotal', 25);
+    fixture.componentRef.setInput('serverPage', 2);
+    const requested: number[] = [];
+    component.pageChange.subscribe((request) => requested.push(request.page));
+
+    expect(component.pagedRows()).toEqual([1, 2, 3]);
+    expect(component.totalPages()).toBe(3);
+    component.goToPage(3);
+    component.onSearch('jugo');
+    expect(requested).toEqual([3, 1]);
+  });
 });

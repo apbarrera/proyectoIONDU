@@ -8,6 +8,7 @@ import {
   IdentificationType,
   UpdateCustomerInput,
 } from '../../models/customer.model';
+import { pagedList } from '../../../../core/utils/paged-list';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../shared/components/button/button';
@@ -51,8 +52,9 @@ export class Customers {
   readonly trackById = (row: Customer): string => String(row.id);
   readonly identificationTypes = IDENTIFICATION_TYPES;
 
-  customers = signal<Customer[]>([]);
-  loading = signal(true);
+  readonly list = pagedList<Customer>((page, search) => this.api.listPage(page, search));
+  readonly customers = this.list.rows;
+  readonly loading = this.list.loading;
   saving = signal(false);
 
   /** `null`: formulario cerrado; `'new'`: cliente nuevo; número: id del cliente que se edita. */
@@ -84,21 +86,6 @@ export class Customers {
     { key: 'phone', header: 'Teléfono', cell: (c) => c.phone ?? '—' },
     { key: 'email', header: 'Correo', cell: (c) => c.email ?? '—' },
   ];
-
-  constructor() {
-    this.load();
-  }
-
-  load(): void {
-    this.loading.set(true);
-    this.api.list().subscribe({
-      next: (list) => {
-        this.customers.set(list);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
-  }
 
   openNew(): void {
     this.form.reset({
@@ -183,13 +170,10 @@ export class Customers {
     request$.subscribe({
       next: (saved) => {
         this.saving.set(false);
-        this.customers.update((list) =>
-          current
-            ? list.map((c) => (c.id === saved.id ? saved : c))
-            : [saved, ...list],
-        );
-
-        this.toast.success(current ? 'Cliente actualizado.' : 'Cliente registrado.');
+        // El orden y las páginas los decide el servidor: un alta obliga a volver a pedirlas.
+        if (current) this.customers.update((list) => list.map((item) => (item.id === saved.id ? saved : item)));
+        else this.list.reload();
+                this.toast.success(current ? 'Cliente actualizado.' : 'Cliente registrado.');
 
         if (saved.identificationWarning) {
           this.toast.warning(saved.identificationWarning);

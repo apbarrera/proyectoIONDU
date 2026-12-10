@@ -106,6 +106,7 @@ class InventarioService:
         page_size: int,
         product_id: int | None = None,
         type: MovementType | None = None,
+        search: str | None = None,
         desde: date | None = None,
         hasta: date | None = None,
     ) -> Page[InventoryMovement]:
@@ -113,6 +114,7 @@ class InventarioService:
         filas, total = self._repo.listar(
             id_producto=product_id,
             tipos=_TIPOS_BASE[type] if type else None,
+            buscar=search.strip() if search else None,
             desde=inicio,
             hasta=fin,
             offset=(page - 1) * page_size,

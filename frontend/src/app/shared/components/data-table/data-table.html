@@ -22,12 +22,12 @@
             @for (col of columns(); track col.key) {
               <th
                 role="columnheader"
-                [class.data-table__th--sortable]="col.sortable"
+                [class.data-table__th--sortable]="col.sortable && !server()"
                 [style.text-align]="col.align ?? 'left'"
                 (click)="toggleSort(col)"
               >
                 {{ col.header }}
-                @if (col.sortable && sortField() === col.key) {
+                @if (col.sortable && !server() && sortField() === col.key) {
                   <span class="data-table__sort-icon"><app-icon [name]="sortDir() === 'asc' ? 'caret-up' : 'caret-down'" [size]="14" /></span>
                 }
               </th>
@@ -61,9 +61,9 @@
 
     @if (totalPages() > 1) {
       <div class="data-table__pagination">
-        <button type="button" [disabled]="page() === 1" (click)="goToPage(page() - 1)" aria-label="Página anterior"><app-icon name="caret-left" [size]="16" /></button>
-        <span>Página {{ page() }} de {{ totalPages() }}</span>
-        <button type="button" [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)" aria-label="Página siguiente"><app-icon name="caret-right" [size]="16" /></button>
+        <button type="button" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)" aria-label="Página anterior"><app-icon name="caret-left" [size]="16" /></button>
+        <span>Página {{ currentPage() }} de {{ totalPages() }}</span>
+        <button type="button" [disabled]="currentPage() === totalPages()" (click)="goToPage(currentPage() + 1)" aria-label="Página siguiente"><app-icon name="caret-right" [size]="16" /></button>
       </div>
     }
   }

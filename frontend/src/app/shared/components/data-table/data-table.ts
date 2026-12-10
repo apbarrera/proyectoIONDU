@@ -32,6 +32,12 @@ export class DataTable<T> {
   emptyTitle = input('No hay registros todavía.');
   trackBy = input<(row: T) => string>((row) => JSON.stringify(row));
   clickableRows = input(false);
+  /**
+   * Total de registros cuando pagina el servidor: `rows` es solo la página `serverPage`,
+   * y buscar o cambiar de página se pide con `pageChange` (sin ordenar por columna).
+   */
+  serverTotal = input<number | null>(null);
+  serverPage = input(1);
 
   pageChange = output<PageRequest>();
   rowClick = output<T>();
@@ -45,7 +51,11 @@ export class DataTable<T> {
     computation: (total, previous) => Math.min(previous?.value ?? 1, total),
   });
 
+  server = computed(() => this.serverTotal() !== null);
+  currentPage = computed(() => (this.server() ? this.serverPage() : this.page()));
+
   filteredRows = computed(() => {
+    if (this.server()) return this.rows();
     const term = this.search().trim().toLowerCase();
     let list = this.rows();
     if (term) {
@@ -64,9 +74,12 @@ export class DataTable<T> {
     return list;
   });
 
-  totalPages = computed(() => Math.max(1, Math.ceil(this.filteredRows().length / this.pageSize())));
+  totalPages = computed(() =>
+    Math.max(1, Math.ceil((this.serverTotal() ?? this.filteredRows().length) / this.pageSize())),
+  );
 
   pagedRows = computed(() => {
+    if (this.server()) return this.rows();
     const start = (this.page() - 1) * this.pageSize();
     return this.filteredRows().slice(start, start + this.pageSize());
   });
@@ -74,11 +87,11 @@ export class DataTable<T> {
   onSearch(term: string): void {
     this.search.set(term);
     this.page.set(1);
-    this.emitPageRequest();
+    this.emitPageRequest(1);
   }
 
   toggleSort(col: DataTableColumn<T>): void {
-    if (!col.sortable) return;
+    if (!col.sortable || this.server()) return;
     if (this.sortField() === col.key) {
       this.sortDir.set(this.sortDir() === 'asc' ? 'desc' : 'asc');
     } else {
@@ -91,16 +104,16 @@ export class DataTable<T> {
   goToPage(page: number): void {
     if (page < 1 || page > this.totalPages()) return;
     this.page.set(page);
-    this.emitPageRequest();
+    this.emitPageRequest(page);
   }
 
   onRowClick(row: T): void {
     if (this.clickableRows()) this.rowClick.emit(row);
   }
 
-  private emitPageRequest(): void {
+  private emitPageRequest(page = this.currentPage()): void {
     this.pageChange.emit({
-      page: this.page(),
+      page,
       pageSize: this.pageSize(),
       search: this.search() || undefined,
       sortField: this.sortField() ?? undefined,

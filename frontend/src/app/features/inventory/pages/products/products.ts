@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize } from 'rxjs';
 
 import { Product, ProductType } from '../../models/product.model';
 import {
@@ -14,6 +14,7 @@ import { Button } from '../../../../shared/components/button/button';
 import { DataTable, DataTableColumn } from '../../../../shared/components/data-table/data-table';
 import { Modal } from '../../../../shared/components/modal/modal';
 import { FormField } from '../../../../shared/components/form-field/form-field';
+import { pagedList } from '../../../../core/utils/paged-list';
 import { ToastService } from '../../../../core/services/toast.service';
 
 const TYPE_LABELS: Record<ProductType, string> = {
@@ -36,20 +37,21 @@ export class Products implements OnInit {
 
   readonly typeLabels = TYPE_LABELS;
   readonly typeFilter = signal<ProductType | 'todos'>('todos');
-  readonly products = signal<Product[]>([]);
+  readonly list = pagedList<Product>((page, search) => {
+    const type = this.typeFilter();
+    return this.api.listProducts(page, search, type === 'todos' ? null : type);
+  });
   readonly categories = signal<ProductCategory[]>([]);
-  readonly loading = signal(true);
   readonly saving = signal(false);
   readonly creatingCategory = signal(false);
   readonly categoryFormOpen = signal(false);
   readonly formOpen = signal(false);
   readonly editingId = signal<number | null>(null);
 
-  readonly filteredProducts = computed(() => {
-    const filter = this.typeFilter();
-    const list = this.products();
-    return filter === 'todos' ? list : list.filter((product) => product.type === filter);
-  });
+  filterByType(type: ProductType | 'todos'): void {
+    this.typeFilter.set(type);
+    this.list.reset();
+  }
 
   readonly columns: DataTableColumn<Product>[] = [
     { key: 'sku', header: 'Código', cell: (product) => product.sku, sortable: true },
@@ -99,17 +101,7 @@ export class Products implements OnInit {
   }
 
   loadCatalog(): void {
-    this.loading.set(true);
-
-    forkJoin({
-      products: this.api.getProducts(),
-      categories: this.api.getCategories(),
-    })
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe(({ products, categories }) => {
-        this.products.set(products);
-        this.categories.set(categories);
-      });
+    this.api.getCategories().subscribe((categories) => this.categories.set(categories));
   }
 
   openCreate(): void {
@@ -235,7 +227,7 @@ export class Products implements OnInit {
       this.api.updateProduct(id, update)
         .pipe(finalize(() => this.saving.set(false)))
         .subscribe((updated) => {
-          this.products.update((items) => items.map((item) => item.id === id ? updated : item));
+          this.list.rows.update((items) => items.map((item) => (item.id === id ? updated : item)));
           this.toast.success('Producto actualizado.');
           this.close();
         });
@@ -247,8 +239,8 @@ export class Products implements OnInit {
 
       this.api.createProduct(create)
         .pipe(finalize(() => this.saving.set(false)))
-        .subscribe((created) => {
-          this.products.update((items) => [created, ...items]);
+        .subscribe(() => {
+          this.list.reload();
           this.toast.success('Producto creado.');
           this.close();
         });

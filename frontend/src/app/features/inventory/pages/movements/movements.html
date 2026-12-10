@@ -51,7 +51,11 @@
 <h3 class="movements__history-title">Historial</h3>
 <app-data-table
   [columns]="columns"
-  [rows]="movementsService.movements()"
+  [rows]="list.rows()"
+  [serverTotal]="list.total()"
+  [serverPage]="list.page()"
+  [loading]="list.loading()"
+  (pageChange)="list.go($event)"
   emptyTitle="Todavía no hay movimientos registrados."
   searchPlaceholder="Buscar movimiento…"
 />

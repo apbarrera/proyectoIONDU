@@ -9,30 +9,30 @@
 <div class="products__filters">
   <button type="button" class="products__filter"
     [class.products__filter--active]="typeFilter() === 'todos'"
-    (click)="typeFilter.set('todos')">Todos</button>
+    (click)="filterByType('todos')">Todos</button>
   <button type="button" class="products__filter"
     [class.products__filter--active]="typeFilter() === 'venta'"
-    (click)="typeFilter.set('venta')">Para venta</button>
+    (click)="filterByType('venta')">Para venta</button>
   <button type="button" class="products__filter"
     [class.products__filter--active]="typeFilter() === 'insumo'"
-    (click)="typeFilter.set('insumo')">Insumos</button>
+    (click)="filterByType('insumo')">Insumos</button>
   <button type="button" class="products__filter"
     [class.products__filter--active]="typeFilter() === 'ambos'"
-    (click)="typeFilter.set('ambos')">Venta e insumo</button>
+    (click)="filterByType('ambos')">Venta e insumo</button>
 </div>
 
-@if (loading()) {
-  <p class="products__message">Cargando productos y categorías...</p>
-} @else {
-  <app-data-table
-    [columns]="columns"
-    [rows]="filteredProducts()"
-    [clickableRows]="true"
-    emptyTitle="No hay productos en esta categoría."
-    searchPlaceholder="Buscar producto..."
-    (rowClick)="openEdit($event)"
-  />
-}
+<app-data-table
+  [columns]="columns"
+  [rows]="list.rows()"
+  [serverTotal]="list.total()"
+  [serverPage]="list.page()"
+  [loading]="list.loading()"
+  (pageChange)="list.go($event)"
+  [clickableRows]="true"
+  emptyTitle="No hay productos con este filtro."
+  searchPlaceholder="Buscar producto..."
+  (rowClick)="openEdit($event)"
+/>
 
 <app-modal
   [open]="formOpen()"

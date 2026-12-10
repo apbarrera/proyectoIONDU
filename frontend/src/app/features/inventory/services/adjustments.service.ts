@@ -1,9 +1,10 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { StockAdjustment } from '../models/adjustment.model';
+import { PageDto } from '../../../core/utils/pagination.util';
 import { MovementsService } from './movements.service';
 import { ProductsService } from './products.service';
 
@@ -31,17 +32,15 @@ export class AdjustmentsService {
   private readonly products = inject(ProductsService);
   private readonly baseUrl = `${environment.apiUrl}/inventory/adjustments`;
 
-  #adjustments = signal<StockAdjustment[]>([]);
-  readonly adjustments = this.#adjustments.asReadonly();
-
   /**
-   * El historial de ajustes sale de los movimientos de tipo `ajuste`: el stock anterior es el
-   * resultante menos la cantidad (que lleva signo).
+   * Una página del historial de ajustes. Sale de los movimientos de tipo `ajuste`: el stock
+   * anterior es el resultante menos la cantidad (que lleva signo).
    */
-  getAdjustments(): Observable<StockAdjustment[]> {
-    return this.movementsApi.getMovements('ajuste').pipe(
-      map((movements) =>
-        movements.map((m) => ({
+  listPage(page: number, search: string): Observable<PageDto<StockAdjustment>> {
+    return this.movementsApi.listPage(page, search, 'ajuste').pipe(
+      map((result) => ({
+        ...result,
+        items: result.items.map((m) => ({
           id: m.id,
           productId: m.productId,
           productName: m.productName,
@@ -52,8 +51,7 @@ export class AdjustmentsService {
           date: m.date,
           createdBy: m.createdBy,
         })),
-      ),
-      tap((adjustments) => this.#adjustments.set(adjustments)),
+      })),
     );
   }
 
@@ -63,10 +61,7 @@ export class AdjustmentsService {
       .post<StockAdjustmentDto>(this.baseUrl, { productId, newStock, reason: reason.trim() })
       .pipe(
         map(toAdjustment),
-        tap((adjustment) => {
-          this.#adjustments.update((list) => [adjustment, ...list]);
-          this.products.refresh();
-        }),
+        tap(() => this.products.refresh()),
       );
   }
 }

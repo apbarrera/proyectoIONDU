@@ -1,41 +1,26 @@
 <app-page-header
   title="Configuración IA"
-  subtitle="Ajusta el comportamiento del Agente IA. Esta configuración es simulada."
+  subtitle="Qué puede hacer el Agente IA y cuánto ha consumido."
   [breadcrumb]="[{ label: 'Configuración', link: '/settings/company' }, { label: 'Configuración IA' }]"
 />
 
 <div class="ai-settings__grid">
-  <app-card title="Instrucciones del agente">
-    <label class="ai-settings__label" for="ai-instructions">Instrucciones generales</label>
-    <textarea
-      id="ai-instructions"
-      class="ai-settings__textarea"
-      [ngModel]="instructions()"
-      (ngModelChange)="instructions.set($event)"
-    ></textarea>
-
-    <label class="ai-settings__checkbox">
-      <input type="checkbox" [ngModel]="askForMoreInfo()" (ngModelChange)="askForMoreInfo.set($event)" />
-      Solicitar información adicional cuando el mensaje sea ambiguo
-    </label>
-
-    <app-button (clicked)="save()">Guardar configuración</app-button>
-
+  <app-card title="Qué puede hacer el agente">
     <div class="ai-settings__actions-lists">
       <div>
         <h3>Acciones permitidas</h3>
         <ul>
-          @for (action of aiConfig.config().allowedActions; track action) {
-            <li><app-icon name="check-circle" [size]="16" /> {{ action }}</li>
-          }
+          <li><app-icon name="check-circle" [size]="16" /> Proponer el registro de gastos</li>
+          <li><app-icon name="check-circle" [size]="16" /> Proponer entradas, salidas y ajustes de inventario</li>
         </ul>
       </div>
       <div>
         <h3>Acciones prohibidas</h3>
         <ul>
-          @for (action of aiConfig.config().forbiddenActions; track action) {
-            <li><app-icon name="blocked" [size]="16" /> {{ action }}</li>
-          }
+          <li><app-icon name="blocked" [size]="16" /> Guardar sin tu confirmación</li>
+          <li><app-icon name="blocked" [size]="16" /> Registrar ventas, ingresos o facturas</li>
+          <li><app-icon name="blocked" [size]="16" /> Borrar o anular registros</li>
+          <li><app-icon name="blocked" [size]="16" /> Ver información de otras empresas</li>
         </ul>
       </div>
     </div>

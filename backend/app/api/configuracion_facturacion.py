@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.deps import DbSession, SoloAdministrador
+from app.api.deps import AuditorActual, DbSession, SoloAdministrador
 from app.schemas.configuracion_facturacion import ConfiguracionFacturacion
 from app.services.configuracion_facturacion import ConfiguracionFacturacionService
 
@@ -29,6 +29,14 @@ def actualizar_configuracion_facturacion(
     datos: ConfiguracionFacturacion,
     db: DbSession,
     contexto: SoloAdministrador,
+    auditor: AuditorActual,
 ) -> ConfiguracionFacturacion:
     servicio = ConfiguracionFacturacionService(db, contexto.empresa_id)
-    return servicio.actualizar(datos)
+    guardada = servicio.actualizar(datos)
+    auditor.registrar(
+        "configuracion",
+        "Cambió la configuración de facturación",
+        f"Ambiente {datos.ambiente}, establecimiento {datos.establecimiento}, "
+        f"punto de emisión {datos.punto_emision}.",
+    )
+    return guardada

@@ -12,7 +12,6 @@
 | RF-6.6 Inventario desde el agente | P0 | A medias | Entradas, salidas y ajustes sí; crear productos y actualizar sus datos no. |
 | RF-6.5 Gastos desde el agente | P0 | A medias | Crea y deja corregir antes de guardar; no modifica un gasto ya registrado. |
 | RF-2.7 Editar o anular ventas | P1 | A medias | Se anula; no se edita. |
-| RNF-11 Auditoría | — | A medias | `PUT /api/company/billing-config` cambia la facturación sin dejar registro. El frontend usa `billing-settings`, que sí lo deja. |
 
 ## 2. Faltan (operación y legal)
 
@@ -35,6 +34,5 @@
 
 ## 5. Orden propuesto
 
-1. Quitar o auditar `billing-config` (RNF-11).
-2. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
-3. Crear productos desde el agente (RF-4.5 y 6.6).
+1. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
+2. Crear productos desde el agente (RF-4.5 y 6.6).

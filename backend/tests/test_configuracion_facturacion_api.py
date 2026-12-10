@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import configuracion_facturacion as api
-from app.api.deps import Contexto, get_contexto
+from app.api.deps import Contexto, get_auditor, get_contexto
 from app.core.errors import UnprocessableError
 from app.db.session import get_db
 from app.main import app
@@ -57,6 +57,7 @@ def _preparar_api(monkeypatch, contexto, servicio):
 def _limpiar_api():
     app.dependency_overrides.pop(get_contexto, None)
     app.dependency_overrides.pop(get_db, None)
+    app.dependency_overrides.pop(get_auditor, None)
 
 
 def test_api_get_devuelve_configuracion_y_usa_empresa_autenticada(monkeypatch):
@@ -120,6 +121,10 @@ def test_api_put_actualiza_configuracion_en_empresa_autenticada(monkeypatch):
             return configuracion
 
     _preparar_api(monkeypatch, _contexto(empresa_id=23), ServicioFalso)
+    registros = []
+    app.dependency_overrides[get_auditor] = lambda: SimpleNamespace(
+        registrar=lambda *args, **kwargs: registros.append(args)
+    )
 
     try:
         respuesta = TestClient(app).put(
@@ -135,6 +140,13 @@ def test_api_put_actualiza_configuracion_en_empresa_autenticada(monkeypatch):
     assert llamadas[0]["empresa_id"] == 23
     assert llamadas[0]["configuracion"].direccion_establecimiento == ("Av. Amazonas 123, Quito")
     assert respuesta.json()["puntoEmision"] == "001"
+    assert registros == [
+        (
+            "configuracion",
+            "Cambió la configuración de facturación",
+            "Ambiente 1, establecimiento 001, punto de emisión 001.",
+        )
+    ]
 
 
 def test_api_rechaza_usuario_operativo(monkeypatch):

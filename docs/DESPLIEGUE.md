@@ -161,6 +161,44 @@ docker compose -f docker-compose.yml up -d
 
 Las migraciones **no se aplican solas** al desplegar. Si una versión añade variables, revisar `.env.example`.
 
+## Copias de seguridad (RNF-07)
+
+No dependas solo de Supabase: los respaldos automáticos de su panel dependen del plan contratado (verificar en
+**Database → Backups**). Dos scripts del repositorio cubren la copia propia; necesitan Docker y se ejecutan desde
+la raíz del repositorio en el servidor.
+
+| Script | Qué hace |
+|---|---|
+| `scripts/respaldar_base.sh` | Vuelca el esquema `public` a `backups/iondu_<fecha>.dump` y borra los de más de 14 días (`DIAS_A_CONSERVAR`) |
+| `scripts/probar_restauracion.sh <archivo>` | Restaura el volcado en un PostgreSQL desechable y cuenta las filas. No toca ninguna base |
+
+**Programarlo cada día.** Guarda la conexión en un archivo que solo lea root (no en el crontab):
+
+```bash
+sudo install -m 600 /dev/null /etc/iondu-respaldo.env
+sudo nano /etc/iondu-respaldo.env   # MIGRATION_DATABASE_URL='postgresql+psycopg://...?sslmode=require'
+sudo crontab -e
+```
+
+```cron
+0 2 * * * cd /ruta/a/proyectoIONDU && set -a && . /etc/iondu-respaldo.env && ./scripts/respaldar_base.sh >> /var/log/iondu-respaldo.log 2>&1
+```
+
+La versión de `pg_dump` no puede ser menor que la del servidor: si Supabase usa una más nueva que 17, define
+`IMAGEN=postgres:<versión>-alpine`.
+
+**Además:**
+- **Copia fuera del servidor** (otro proveedor o equipo). Si el VPS se pierde, los volcados que estén en él también.
+  El archivo contiene datos personales: guárdalo cifrado y con acceso restringido.
+- **Prueba la restauración** al instalar y una vez al mes con `probar_restauracion.sh`.
+- El volcado no incluye los roles de la base, los PDF del almacenamiento S3 ni las variables de entorno. Guarda
+  aparte `MASTER_ENCRYPTION_KEY`: sin ella no se recuperan los certificados.
+
+**Restaurar de verdad** (sobre un proyecto de base nuevo y vacío, nunca encima del actual): crear los roles
+`iondu_app`, `iondu_auth`, `iondu_worker` y `iondu_funciones` como `NOLOGIN`, ejecutar `DROP SCHEMA public;`
+(falla si no está vacío), restaurar con `pg_restore --exit-on-error --single-transaction`, y repetir el paso 2 de
+"Primera instalación". Los pasos se han probado en PostgreSQL 17 local, **no todavía contra Supabase**.
+
 ## Comandos útiles
 
 ```bash

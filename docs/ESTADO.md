@@ -178,6 +178,8 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 
 **Resuelto el 10/12/2026:** el número de venta es correlativo por empresa (`venta.numero_venta`, migración `c7d9e1f3a246`, lo asigna un disparador). En una base ya creada hay que correr `alembic upgrade head`: las ventas anteriores se renumeran desde 1 en cada empresa. El registro de auditoría conserva el número antiguo.
 
+La revisión requisito por requisito está en [`AUDITORIA_REQUISITOS.md`](AUDITORIA_REQUISITOS.md).
+
 ### C. Pruebas pendientes
 1. Instalar la PWA en el celular y comprobar el service worker y la limpieza de caché al cerrar sesión.
 2. Revisar en un celular real. En emulación (360 px, 09/12/2026) ya se revisaron las pantallas y se corrigió el botón flotante, que tapaba el micrófono del Agente IA y la confirmación de una venta.

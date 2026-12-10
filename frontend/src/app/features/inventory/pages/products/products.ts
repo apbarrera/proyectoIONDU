@@ -80,6 +80,13 @@ export class Products implements OnInit {
     active: [true],
   });
 
+  fieldError(name: keyof typeof this.form.controls): string | null {
+    const control = this.form.controls[name];
+    if (!control.touched || control.valid) return null;
+    if (name === 'categoryId') return 'Elige una categoría.';
+    return control.hasError('min') ? 'No puede ser negativo.' : 'Este campo es obligatorio.';
+  }
+
   readonly categoryForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
   });

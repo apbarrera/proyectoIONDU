@@ -17,10 +17,10 @@
 
 <app-modal [open]="formOpen()" [title]="editingId() ? 'Editar usuario' : 'Nuevo usuario'" size="md" (closed)="close()">
   <form [formGroup]="form">
-    <app-form-field label="Nombre completo" required>
+    <app-form-field label="Nombre completo" [error]="errorOf('fullName')" required>
       <input formControlName="fullName" />
     </app-form-field>
-    <app-form-field label="Correo" required>
+    <app-form-field label="Correo" [error]="errorOf('email')" required>
       <input type="email" formControlName="email" autocomplete="off" />
     </app-form-field>
     <app-form-field label="Rol" required>

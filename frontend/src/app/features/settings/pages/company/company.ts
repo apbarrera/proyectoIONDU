@@ -9,6 +9,7 @@ import { Button } from '../../../../shared/components/button/button';
 import { Card } from '../../../../shared/components/card/card';
 import { FormField } from '../../../../shared/components/form-field/form-field';
 import { Icon } from '../../../../shared/components/icon/icon';
+import { fieldError } from '../../../../shared/utils/field-error.util';
 
 @Component({
   selector: 'app-company',
@@ -50,6 +51,14 @@ export class Company {
     rimpe: [false],
     specialTaxpayer: ['', Validators.pattern(/^\d{1,13}$/)],
   });
+
+  errorOf(name: keyof typeof this.form.controls): string | null {
+    return fieldError(this.form.controls[name]);
+  }
+
+  billingErrorOf(name: keyof typeof this.billingForm.controls): string | null {
+    return fieldError(this.billingForm.controls[name], 'Solo números, con la cantidad de dígitos indicada.');
+  }
 
   constructor() {
     this.tenantService.getTenant().subscribe({

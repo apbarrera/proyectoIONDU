@@ -6,6 +6,7 @@
       [ngModel]="search()"
       (ngModelChange)="onSearch($event)"
       [placeholder]="searchPlaceholder()"
+      [attr.aria-label]="searchPlaceholder()"
     />
   </div>
 

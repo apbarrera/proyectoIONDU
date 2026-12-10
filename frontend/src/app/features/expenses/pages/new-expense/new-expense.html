@@ -6,10 +6,10 @@
 
 <app-card title="Datos del gasto">
   <form [formGroup]="form" class="new-expense__form">
-    <app-form-field label="Fecha" required>
+    <app-form-field label="Fecha" [error]="errorOf('date')" required>
       <input type="date" formControlName="date" />
     </app-form-field>
-    <app-form-field label="Categoría" required>
+    <app-form-field label="Categoría" [error]="errorOf('category')" required>
       <select formControlName="category">
         @for (cat of categories(); track cat.id) {
           <option [value]="cat.name">{{ cat.name }}</option>
@@ -22,7 +22,7 @@
     <app-form-field label="Proveedor">
       <input formControlName="providerName" placeholder="Nombre del proveedor" />
     </app-form-field>
-    <app-form-field label="Total (con IVA)" required>
+    <app-form-field label="Total (con IVA)" [error]="errorOf('total')" required>
       <input type="number" step="0.01" min="0" formControlName="total" />
     </app-form-field>
     <app-form-field label="Método de pago" required>
@@ -34,7 +34,7 @@
         <option value="cheque">Cheque</option>
       </select>
     </app-form-field>
-    <app-form-field label="Descripción" required>
+    <app-form-field label="Descripción" [error]="errorOf('description')" required>
       <input formControlName="description" />
     </app-form-field>
     <app-form-field label="N.º de comprobante">

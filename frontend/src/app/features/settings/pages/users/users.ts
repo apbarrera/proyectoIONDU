@@ -18,6 +18,7 @@ interface TemporaryCredentials {
   email: string;
   password: string;
 }
+import { fieldError } from '../../../../shared/utils/field-error.util';
 
 @Component({
   selector: 'app-users',
@@ -49,6 +50,10 @@ export class Users implements OnInit {
     { key: 'role', header: 'Rol', cell: (u) => (u.role === 'admin' ? 'Administrador' : 'Usuario operativo') },
     { key: 'status', header: 'Estado', cell: (u) => (u.active ? 'Activo' : 'Inactivo') },
   ];
+
+  errorOf(name: keyof typeof this.form.controls): string | null {
+    return fieldError(this.form.controls[name]);
+  }
 
   ngOnInit(): void {
     this.userDirectory.load().subscribe();

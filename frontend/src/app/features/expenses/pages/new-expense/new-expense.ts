@@ -34,6 +34,8 @@ function supplierPair(group: AbstractControl): ValidationErrors | null {
 }
 
 import { todayInEcuador } from '../../../../shared/utils/date-range.util';
+import { fieldError } from '../../../../shared/utils/field-error.util';
+
 @Component({
   selector: 'app-new-expense',
   imports: [ReactiveFormsModule, PageHeader, Button, Card, FormField, Icon, Switch],
@@ -84,6 +86,10 @@ export class NewExpense {
     },
     { validators: supplierPair },
   );
+
+  errorOf(name: keyof typeof this.form.controls): string | null {
+    return fieldError(this.form.controls[name]);
+  }
 
   constructor() {
     this.expensesService.loadCategories().subscribe((categories) => {

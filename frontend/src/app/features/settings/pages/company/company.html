@@ -10,7 +10,7 @@
 
 <app-card title="Datos generales">
   <form [formGroup]="form" class="company__form">
-    <app-form-field label="Razón social" required>
+    <app-form-field label="Razón social" [error]="errorOf('businessName')" required>
       <input formControlName="businessName" />
     </app-form-field>
     <app-form-field label="Nombre comercial">
@@ -25,7 +25,7 @@
     <app-form-field label="Dirección">
       <input formControlName="address" />
     </app-form-field>
-    <app-form-field label="Correo" required>
+    <app-form-field label="Correo" [error]="errorOf('email')" required>
       <input type="email" formControlName="email" />
     </app-form-field>
   </form>
@@ -48,13 +48,13 @@
         <option value="produccion">Producción</option>
       </select>
     </app-form-field>
-    <app-form-field label="Establecimiento" required hint="3 dígitos">
+    <app-form-field label="Establecimiento" [error]="billingErrorOf('establishment')" required hint="3 dígitos">
       <input formControlName="establishment" inputmode="numeric" maxlength="3" />
     </app-form-field>
-    <app-form-field label="Punto de emisión" required hint="3 dígitos">
+    <app-form-field label="Punto de emisión" [error]="billingErrorOf('emissionPoint')" required hint="3 dígitos">
       <input formControlName="emissionPoint" inputmode="numeric" maxlength="3" />
     </app-form-field>
-    <app-form-field label="Contribuyente especial" hint="Número de resolución. Déjalo vacío si no aplica.">
+    <app-form-field label="Contribuyente especial" [error]="billingErrorOf('specialTaxpayer')" hint="Número de resolución. Déjalo vacío si no aplica.">
       <input formControlName="specialTaxpayer" inputmode="numeric" maxlength="13" />
     </app-form-field>
     <label class="company__check"><input type="checkbox" formControlName="requiredToKeepAccounts" /> Obligado a llevar contabilidad</label>

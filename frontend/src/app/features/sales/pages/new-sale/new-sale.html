@@ -8,7 +8,7 @@
   <app-card title="Productos">
     <div class="new-sale__picker">
       <select class="new-sale__select" aria-label="Producto" [ngModel]="selectedProductId()" (ngModelChange)="selectedProductId.set($event)">
-        <option value="" disabled>Selecciona un producto</option>
+        <option [ngValue]="null" disabled>Selecciona un producto</option>
         @for (p of sellableProducts(); track p.id) {
           <option [ngValue]="p.id">{{ p.name }} — ${{ p.salePrice }}</option>
         }

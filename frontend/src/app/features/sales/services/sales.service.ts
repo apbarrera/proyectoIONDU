@@ -43,9 +43,14 @@ interface SalePageDto {
 export interface NewSaleInput {
   /** `null` = consumidor final. */
   customerId: number | null;
-  items: { productId: number; quantity: number }[];
+  items: (
+    | { productId: number; quantity: number }
+    | { description: string; quantity: number; unitPrice: number; vatPercentageCode: string }
+  )[];
   paymentMethod: PaymentMethod;
   observation?: string;
+  /** `AAAA-MM-DD`; vacío = ahora. */
+  date?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -83,13 +88,10 @@ export class SalesService {
   createSale(input: NewSaleInput): Observable<Sale> {
     const body = {
       customerId: input.customerId,
-      items: input.items.map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        discount: 0,
-      })),
+      items: input.items.map((item) => ({ ...item, discount: 0 })),
       paymentMethod: input.paymentMethod,
       observation: input.observation?.trim() || null,
+      date: input.date || undefined,
     };
 
     return this.http.post<SaleDto>(this.baseUrl, body).pipe(

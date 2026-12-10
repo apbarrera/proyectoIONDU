@@ -16,8 +16,37 @@
       <app-button [disabled]="!selectedProductId()" (clicked)="addToCart()">Agregar</app-button>
     </div>
 
+    <div class="new-sale__picker new-sale__concept" role="group" aria-label="Concepto libre">
+      <input
+        class="new-sale__input new-sale__concept-name"
+        aria-label="Descripción del concepto"
+        maxlength="255"
+        placeholder="Concepto libre (no está en el catálogo)"
+        [ngModel]="conceptDescription()"
+        (ngModelChange)="conceptDescription.set($event)"
+      />
+      <input
+        type="number"
+        min="0.01"
+        step="0.01"
+        class="new-sale__input new-sale__concept-price"
+        aria-label="Precio del concepto sin IVA"
+        placeholder="Precio sin IVA"
+        [ngModel]="conceptPrice()"
+        (ngModelChange)="conceptPrice.set($event)"
+      />
+      <select class="new-sale__input new-sale__concept-vat" aria-label="IVA del concepto" [ngModel]="conceptVat()" (ngModelChange)="conceptVat.set($event)">
+        <option value="4">IVA 15%</option>
+        <option value="5">IVA 5%</option>
+        <option value="0">IVA 0%</option>
+        <option value="6">No objeto de IVA</option>
+        <option value="7">Exento de IVA</option>
+      </select>
+      <app-button variant="secondary" [disabled]="!canAddConcept()" (clicked)="addConcept()">Agregar concepto</app-button>
+    </div>
+
     @if (cart().length === 0) {
-      <app-empty-state icon="cart" title="El carrito está vacío." description="Agrega productos para iniciar la venta." />
+      <app-empty-state icon="cart" title="El carrito está vacío." description="Agrega productos o un concepto para iniciar la venta." />
     } @else {
       <div class="new-sale__table-scroll">
         <table class="new-sale__cart">
@@ -31,7 +60,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (line of cart(); track line.productId) {
+            @for (line of cart(); track $index) {
               <tr>
                 <td>{{ line.productName }}</td>
                 <td>
@@ -41,13 +70,13 @@
                     class="new-sale__qty"
                     [attr.aria-label]="'Cantidad de ' + line.productName"
                     [ngModel]="line.quantity"
-                    (ngModelChange)="updateQuantity(line.productId, $event)"
+                    (ngModelChange)="updateQuantity($index, $event)"
                   />
                 </td>
                 <td>${{ line.unitPrice.toFixed(2) }}</td>
                 <td>${{ (line.unitPrice * line.quantity).toFixed(2) }}</td>
                 <td>
-                  <button type="button" class="new-sale__remove" (click)="removeFromCart(line.productId)" [attr.aria-label]="'Quitar ' + line.productName">
+                  <button type="button" class="new-sale__remove" (click)="removeFromCart($index)" [attr.aria-label]="'Quitar ' + line.productName">
                     <app-icon name="close" [size]="18" />
                   </button>
                 </td>
@@ -81,6 +110,19 @@
       <option value="tarjeta_credito">Tarjeta de crédito</option>
       <option value="transferencia">Transferencia</option>
     </select>
+
+    <label class="new-sale__label" for="sale-date">Fecha (opcional)</label>
+    <input
+      id="sale-date"
+      type="date"
+      class="new-sale__input"
+      [min]="minDate"
+      [max]="today"
+      [ngModel]="saleDate()"
+      (ngModelChange)="saleDate.set($event)"
+      aria-describedby="sale-date-hint"
+    />
+    <p id="sale-date-hint" class="new-sale__hint">Vacío: ahora. La factura electrónica siempre sale con la fecha de hoy.</p>
 
     <label class="new-sale__label" for="sale-observation">Observación</label>
     <textarea

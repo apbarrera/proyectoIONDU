@@ -593,3 +593,42 @@ def test_numero_de_venta_es_correlativo_por_empresa(db, empresas, vendedor):
     db.flush()
 
     assert [registrar(a), registrar(a), registrar(b), registrar(a)] == [1, 2, 1, 3]
+
+
+# ---------- Fecha elegida (RF-2.4) ----------
+def _venta_con_fecha(client, vendedor, empresa, catalogo, fecha: str):
+    return client.post(
+        "/api/sales",
+        json={
+            "items": [{"productId": catalogo["cafe"], "quantity": 1}],
+            "paymentMethod": "efectivo",
+            "date": fecha,
+        },
+        headers=_h(vendedor, empresa),
+    )
+
+
+def _hoy():
+    return datetime.now(ZoneInfo("America/Guayaquil")).date()
+
+
+def test_una_venta_puede_registrarse_con_fecha_pasada(client, empresas, catalogo, vendedor):
+    ayer = _hoy() - timedelta(days=1)
+
+    respuesta = _venta_con_fecha(client, vendedor, empresas[0], catalogo, ayer.isoformat())
+
+    assert respuesta.status_code == 201, respuesta.text
+    assert respuesta.json()["date"].startswith(f"{ayer.isoformat()}T12:00:00")
+
+
+@pytest.mark.parametrize("dias", [1, -400])
+def test_no_se_aceptan_fechas_futuras_ni_de_mas_de_un_anio(
+    client, db, empresas, catalogo, vendedor, dias
+):
+    fecha = _hoy() + timedelta(days=dias)
+
+    respuesta = _venta_con_fecha(client, vendedor, empresas[0], catalogo, fecha.isoformat())
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["error"]["code"] == "INVALID_SALE_DATE"
+    assert db.scalar(select(Venta.id_venta)) is None

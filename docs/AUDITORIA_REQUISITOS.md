@@ -8,7 +8,6 @@
 
 | Requisito | Prio. | Estado | Qué falta |
 |---|---|---|---|
-| RF-2.4 Venta manual | P0 | A medias | La pantalla solo vende productos del catálogo: no permite un concepto libre ni elegir la fecha. El backend sí acepta concepto libre; la fecha no. |
 | RF-4.5 Alta de inventario con IA | P0 | A medias | El agente solo mueve stock de productos que ya existen: no crea productos. |
 | RF-6.6 Inventario desde el agente | P0 | A medias | Entradas, salidas y ajustes sí; crear productos y actualizar sus datos no. |
 | RF-6.5 Gastos desde el agente | P0 | A medias | Crea y deja corregir antes de guardar; no modifica un gasto ya registrado. |
@@ -36,7 +35,6 @@
 
 ## 5. Orden propuesto
 
-1. Concepto libre en Nueva venta (RF-2.4).
-2. Quitar o auditar `billing-config` (RNF-11).
-3. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
-4. Crear productos desde el agente (RF-4.5 y 6.6).
+1. Quitar o auditar `billing-config` (RNF-11).
+2. Respaldos (RNF-07) y aviso de privacidad (RNF-20), antes de producción.
+3. Crear productos desde el agente (RF-4.5 y 6.6).

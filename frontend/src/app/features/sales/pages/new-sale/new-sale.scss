@@ -15,6 +15,29 @@
   margin-bottom: var(--space-4);
 }
 
+.new-sale__concept {
+  flex-wrap: wrap;
+
+  .new-sale__input {
+    margin-bottom: 0;
+  }
+}
+
+.new-sale__concept-name {
+  flex: 3 1 220px;
+}
+
+.new-sale__concept-price,
+.new-sale__concept-vat {
+  flex: 1 1 130px;
+}
+
+.new-sale__hint {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
 .new-sale__select {
   flex: 1;
   min-width: 0;

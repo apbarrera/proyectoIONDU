@@ -101,6 +101,35 @@ describe('NewSale', () => {
     expect(component.emailError()).toBe('');
   });
 
+  it('agrega un concepto libre y lo envía con su precio, IVA y la fecha elegida', () => {
+    component.conceptDescription.set('  Instalación  ');
+    component.conceptPrice.set(15);
+    component.addConcept();
+    component.saleDate.set('2026-11-20');
+
+    expect(component.total()).toBe(17.25);
+    expect(component.conceptDescription()).toBe('');
+    component.confirmSale();
+
+    const req = httpMock.expectOne((r) => r.url === '/api/sales' && r.method === 'POST');
+    expect(req.request.body).toEqual({
+      customerId: null,
+      items: [{ description: 'Instalación', quantity: 1, unitPrice: 15, vatPercentageCode: '4', discount: 0 }],
+      paymentMethod: 'efectivo',
+      observation: null,
+      date: '2026-11-20',
+    });
+  });
+
+  it('no agrega un concepto sin descripción o sin precio', () => {
+    component.conceptDescription.set('Instalación');
+    component.addConcept();
+    component.conceptDescription.set(' ');
+    component.conceptPrice.set(5);
+    component.addConcept();
+    expect(component.cart()).toEqual([]);
+  });
+
   it('registra la venta enviando productId y cantidad, sin precio, y con consumidor final como null', () => {
     component.cart.set([{ ...line, productId: 12, quantity: 2 }]);
     component.confirmSale();

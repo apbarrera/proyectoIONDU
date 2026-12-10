@@ -18,8 +18,14 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { Switch } from '../../../../shared/components/switch/switch';
 import { calculateSaleTotals } from '../../utils/sale-totals';
 
+/** `AAAA-MM-DD` en Ecuador, `daysAgo` días atrás. */
+function ecuadorDay(daysAgo = 0): string {
+  return new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+}
+
 interface CartLine {
-  productId: number;
+  /** `null` = concepto libre: no descuenta stock. */
+  productId: number | null;
   productName: string;
   unitPrice: number;
   quantity: number;
@@ -64,6 +70,16 @@ export class NewSale {
   foundCustomer = signal<Customer | null>(null);
 
   cart = signal<CartLine[]>([]);
+
+  conceptDescription = signal('');
+  conceptPrice = signal<number | null>(null);
+  conceptVat = signal('4');
+  canAddConcept = computed(() => !!this.conceptDescription().trim() && (this.conceptPrice() ?? 0) > 0);
+
+  /** Vacío = ahora. El backend admite hasta un año atrás. */
+  saleDate = signal('');
+  readonly today = ecuadorDay();
+  readonly minDate = ecuadorDay(365);
 
   /** Vista previa con la tarifa de IVA de cada producto (el backend recalcula al registrar). */
   totals = computed(() => calculateSaleTotals(this.cart()));
@@ -149,13 +165,30 @@ export class NewSale {
     this.selectedProductId.set(null);
   }
 
-  updateQuantity(productId: number, quantity: number): void {
-    if (quantity < 1) return;
-    this.cart.update((lines) => lines.map((l) => (l.productId === productId ? { ...l, quantity } : l)));
+  addConcept(): void {
+    if (!this.canAddConcept()) return;
+    this.cart.update((lines) => [
+      ...lines,
+      {
+        productId: null,
+        productName: this.conceptDescription().trim(),
+        unitPrice: this.conceptPrice()!,
+        quantity: 1,
+        availableStock: 0,
+        vatPercentageCode: this.conceptVat(),
+      },
+    ]);
+    this.conceptDescription.set('');
+    this.conceptPrice.set(null);
   }
 
-  removeFromCart(productId: number): void {
-    this.cart.update((lines) => lines.filter((l) => l.productId !== productId));
+  updateQuantity(index: number, quantity: number): void {
+    if (quantity < 1) return;
+    this.cart.update((lines) => lines.map((l, i) => (i === index ? { ...l, quantity } : l)));
+  }
+
+  removeFromCart(index: number): void {
+    this.cart.update((lines) => lines.filter((_, i) => i !== index));
   }
 
   confirmSale(): void {
@@ -170,7 +203,17 @@ export class NewSale {
         switchMap((customer) =>
           this.salesService.createSale({
             customerId: customer?.id ?? null,
-            items: this.cart().map((l) => ({ productId: l.productId, quantity: l.quantity })),
+            items: this.cart().map((l) =>
+              l.productId !== null
+                ? { productId: l.productId, quantity: l.quantity }
+                : {
+                    description: l.productName,
+                    quantity: l.quantity,
+                    unitPrice: l.unitPrice,
+                    vatPercentageCode: l.vatPercentageCode!,
+                  },
+            ),
+            date: this.saleDate(),
             paymentMethod: this.paymentMethod(),
             observation: this.observation() || undefined,
           }),

@@ -1,5 +1,6 @@
 """Datos de entrada y salida de ventas (docs/API.md, sección 8)."""
 
+import datetime as dt
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -64,6 +65,7 @@ class SaleCreate(ApiInput):
     items: list[SaleItemCreate] = Field(min_length=1, max_length=200)
     payment_method: PaymentMethod
     observation: OptionalText255 | None = None
+    date: dt.date | None = None  # día de la venta en Ecuador; por defecto, ahora
 
 
 class SaleItem(ApiModel):

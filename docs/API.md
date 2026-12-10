@@ -322,6 +322,7 @@ Ejemplo con una línea de producto y otra de concepto libre:
 | `items[].vatPercentageCode` | string | Obligatorio para concepto libre. Códigos admitidos: `"0"` (0 %), `"4"` (15 %), `"5"` (5 %), `"6"` (no objeto de IVA) y `"7"` (exento de IVA) |
 | `paymentMethod` | `"efectivo"` \| `"tarjeta_debito"` \| `"tarjeta_credito"` \| `"transferencia"` | Se separa la tarjeta en débito y crédito porque el SRI las distingue |
 | `observation` | string \| null (≤255) | Opcional |
+| `date` | `AAAA-MM-DD` o `null` | Opcional. Día de la venta en Ecuador, para registrar una venta atrasada (hasta un año; se guarda a las 12:00). Sin fecha o con la de hoy, la hora actual. Fuera de rango: `422 INVALID_SALE_DATE`. La factura electrónica se emite siempre con la fecha del día en que se factura |
 
 **Reglas de las líneas:**
 - Una línea de producto envía `productId`, `quantity` y, opcionalmente, `discount`. No debe enviar `description`, `unitPrice` ni `vatPercentageCode`: esos datos se obtienen del producto.

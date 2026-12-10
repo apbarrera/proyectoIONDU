@@ -118,6 +118,20 @@ def _rango_del_dia(
     return inicio, fin
 
 
+def _fecha_elegida(dia: date | None) -> dict[str, datetime]:
+    """Fecha de una venta atrasada (RF-2.4). Hoy o sin fecha: la pone la base de datos."""
+    hoy = datetime.now(_ZONA).date()
+    if dia is None or dia == hoy:
+        return {}
+    if not hoy - timedelta(days=365) <= dia < hoy:
+        raise _error(
+            "date",
+            "La fecha no puede ser futura ni de hace más de un año.",
+            "INVALID_SALE_DATE",
+        )
+    return {"fecha": datetime.combine(dia, time(12, 0), _ZONA)}
+
+
 class VentaService:
     def __init__(self, db: Session, empresa_id: int):
         self._db = db
@@ -319,6 +333,7 @@ class VentaService:
             metodo_pago=datos.payment_method.upper(),
             observacion=datos.observation or None,
             estado="COMPLETADA",
+            **_fecha_elegida(datos.date),
         )
 
         self._repo.agregar(venta)

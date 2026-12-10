@@ -1,7 +1,7 @@
 .floating-ai-panel__toggle {
   position: fixed;
   right: var(--space-5);
-  bottom: calc(var(--space-5) + var(--fab-offset, 0px));
+  bottom: var(--space-5);
   width: 56px;
   height: 56px;
   border-radius: 50%;
@@ -17,7 +17,7 @@
 .floating-ai-panel__panel {
   position: fixed;
   right: var(--space-5);
-  bottom: calc(var(--space-5) + 68px + var(--fab-offset, 0px));
+  bottom: calc(var(--space-5) + 68px);
   width: min(360px, calc(100vw - 2 * var(--space-4)));
   height: min(480px, calc(100dvh - 160px));
   background: var(--color-surface);

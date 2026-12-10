@@ -13,9 +13,9 @@
   }
 }
 
-// El botón del asistente sube cuando hay una barra de cobro fija, para no taparla.
+// Con la barra de cobro a la vista, el botón del asistente la taparía: el agente sigue en el menú.
 @media (max-width: 1024px) {
-  :root:has(.new-sale__bar) {
-    --fab-offset: 80px;
+  :root:has(.new-sale__bar) .floating-ai-panel__toggle {
+    display: none;
   }
 }

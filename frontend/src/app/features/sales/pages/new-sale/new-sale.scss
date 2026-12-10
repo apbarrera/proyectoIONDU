@@ -270,6 +270,29 @@ textarea.new-sale__input {
   background: var(--color-surface-sunken);
 }
 
+.new-sale__customer-kind {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+
+  button {
+    min-height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-primary);
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      font-weight: 600;
+    }
+  }
+}
+
 .new-sale__invoice-fields {
   margin-top: var(--space-4);
   padding-top: var(--space-4);

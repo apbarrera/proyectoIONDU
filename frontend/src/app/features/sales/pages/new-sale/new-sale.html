@@ -131,20 +131,6 @@
   </app-card>
 
   <app-card title="Resumen de venta">
-    <label class="new-sale__label" for="sale-customer">Cliente</label>
-    <input
-      id="sale-customer"
-      class="new-sale__input"
-      [ngModel]="customerName()"
-      (ngModelChange)="customerName.set($event)"
-      placeholder="Consumidor Final"
-      [attr.aria-invalid]="!!nameError()"
-      [attr.aria-describedby]="nameError() ? 'sale-customer-error' : null"
-    />
-    @if (nameError()) {
-      <p id="sale-customer-error" class="new-sale__error" role="alert">{{ nameError() }}</p>
-    }
-
     <label class="new-sale__label" for="sale-payment">Método de pago</label>
     <select id="sale-payment" class="new-sale__input" [ngModel]="paymentMethod()" (ngModelChange)="paymentMethod.set($event)">
       <option value="efectivo">Efectivo</option>
@@ -188,34 +174,55 @@
 
       @if (emitInvoice()) {
         <div class="new-sale__invoice-fields">
-          <label class="new-sale__label" for="sale-ruc">Cédula o RUC del cliente</label>
-          <input
-            id="sale-ruc"
-            class="new-sale__input new-sale__input--tight"
-            inputmode="numeric"
-            [class.new-sale__input--error]="idError()"
-            [attr.aria-invalid]="!!idError()"
-            [attr.aria-describedby]="idError() ? 'sale-ruc-error' : null"
-            [ngModel]="rucOrCedula()"
-            (ngModelChange)="onIdentificationChange($event)"
-          />
-          @if (idError()) {
-            <p id="sale-ruc-error" class="new-sale__error" role="alert">{{ idError() }}</p>
-          }
+          <div class="new-sale__customer-kind" role="group" aria-label="A nombre de quién">
+            <button type="button" [attr.aria-pressed]="!withCustomer()" (click)="chooseCustomer(false)">Consumidor final</button>
+            <button type="button" [attr.aria-pressed]="withCustomer()" (click)="chooseCustomer(true)">Con datos</button>
+          </div>
 
-          <label class="new-sale__label" for="sale-email">Correo para enviar la factura (opcional)</label>
-          <input
-            id="sale-email"
-            type="email"
-            class="new-sale__input new-sale__input--tight"
-            [class.new-sale__input--error]="emailError()"
-            [attr.aria-invalid]="!!emailError()"
-            [attr.aria-describedby]="emailError() ? 'sale-email-error' : null"
-            [ngModel]="email()"
-            (ngModelChange)="email.set($event)"
-          />
-          @if (emailError()) {
-            <p id="sale-email-error" class="new-sale__error" role="alert">{{ emailError() }}</p>
+          @if (withCustomer()) {
+            <label class="new-sale__label" for="sale-ruc">Cédula o RUC del cliente</label>
+            <input
+              id="sale-ruc"
+              class="new-sale__input new-sale__input--tight"
+              inputmode="numeric"
+              [class.new-sale__input--error]="idError()"
+              [attr.aria-invalid]="!!idError()"
+              [attr.aria-describedby]="idError() ? 'sale-ruc-error' : null"
+              [ngModel]="rucOrCedula()"
+              (ngModelChange)="onIdentificationChange($event)"
+            />
+            @if (idError()) {
+              <p id="sale-ruc-error" class="new-sale__error" role="alert">{{ idError() }}</p>
+            }
+
+            <label class="new-sale__label" for="sale-customer">Nombre del cliente</label>
+            <input
+              id="sale-customer"
+              class="new-sale__input new-sale__input--tight"
+              autocomplete="off"
+              [ngModel]="customerName()"
+              (ngModelChange)="customerName.set($event)"
+              [attr.aria-invalid]="!!nameError()"
+              [attr.aria-describedby]="nameError() ? 'sale-customer-error' : null"
+            />
+            @if (nameError()) {
+              <p id="sale-customer-error" class="new-sale__error" role="alert">{{ nameError() }}</p>
+            }
+
+            <label class="new-sale__label" for="sale-email">Correo para enviar la factura (opcional)</label>
+            <input
+              id="sale-email"
+              type="email"
+              class="new-sale__input new-sale__input--tight"
+              [class.new-sale__input--error]="emailError()"
+              [attr.aria-invalid]="!!emailError()"
+              [attr.aria-describedby]="emailError() ? 'sale-email-error' : null"
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)"
+            />
+            @if (emailError()) {
+              <p id="sale-email-error" class="new-sale__error" role="alert">{{ emailError() }}</p>
+            }
           }
         </div>
       }

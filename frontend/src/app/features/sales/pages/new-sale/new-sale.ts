@@ -18,6 +18,7 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Switch } from '../../../../shared/components/switch/switch';
 import { calculateSaleTotals, rateFor, roundCents } from '../../utils/sale-totals';
+import { identificationError } from '../../utils/identification';
 
 /** `AAAA-MM-DD` en Ecuador, `daysAgo` días atrás. */
 function ecuadorDay(daysAgo = 0): string {
@@ -98,9 +99,14 @@ export class NewSale {
   /** Filas de IVA a mostrar: solo las tarifas que generan impuesto. */
   ivaRows = computed(() => this.totals().byRate.filter((r) => r.rate > 0));
 
+  /** La factura va a nombre de un cliente y no de consumidor final. */
+  withCustomer = computed(() => this.rucOrCedula() !== FINAL_CONSUMER_ID);
+
   idError = computed(() => {
-    if (!this.emitInvoice()) return '';
-    return ID_PATTERN.test(this.rucOrCedula().trim()) ? '' : 'Ingresa una cédula (10 dígitos) o un RUC (13 dígitos).';
+    const id = this.rucOrCedula().trim();
+    // Un cliente ya registrado no se vuelve a cuestionar.
+    if (!this.emitInvoice() || id === FINAL_CONSUMER_ID || this.foundCustomer()) return '';
+    return identificationError(id);
   });
 
   emailError = computed(() => {
@@ -200,6 +206,14 @@ export class NewSale {
       // El interceptor ya mostró el mensaje del backend.
       error: () => undefined,
     });
+  }
+
+  chooseCustomer(withData: boolean): void {
+    if (withData === this.withCustomer()) return;
+    this.rucOrCedula.set(withData ? '' : FINAL_CONSUMER_ID);
+    this.foundCustomer.set(null);
+    this.customerName.set('');
+    this.email.set('');
   }
 
   /** Al escribir una cédula o RUC completo, busca si el cliente ya existe y lo autocompleta. */

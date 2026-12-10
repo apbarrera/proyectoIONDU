@@ -13,6 +13,11 @@ function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** Hoy en Ecuador como `AAAA-MM-DD`, sin importar la zona horaria del equipo. */
+export function todayInEcuador(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+}
+
 export function resolveDateRange(option: PeriodOption, custom?: { from: string; to: string }): DateRange {
   const now = new Date();
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());

@@ -33,6 +33,7 @@ function supplierPair(group: AbstractControl): ValidationErrors | null {
   return name ? null : { providerName: true };
 }
 
+import { todayInEcuador } from '../../../../shared/utils/date-range.util';
 @Component({
   selector: 'app-new-expense',
   imports: [ReactiveFormsModule, PageHeader, Button, Card, FormField, Icon, Switch],
@@ -72,7 +73,7 @@ export class NewExpense {
 
   form = this.fb.nonNullable.group(
     {
-      date: [new Date().toISOString().slice(0, 10), Validators.required],
+      date: [todayInEcuador(), Validators.required],
       category: ['', Validators.required],
       providerRuc: [''],
       providerName: [''],

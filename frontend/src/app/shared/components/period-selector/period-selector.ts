@@ -1,6 +1,6 @@
 import { Component, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DateRange, PERIOD_OPTION_LABELS, PeriodOption, resolveDateRange } from '../../utils/date-range.util';
+import { DateRange, PERIOD_OPTION_LABELS, PeriodOption, resolveDateRange, todayInEcuador } from '../../utils/date-range.util';
 
 @Component({
   selector: 'app-period-selector',
@@ -13,8 +13,8 @@ export class PeriodSelector implements OnInit {
   labels = PERIOD_OPTION_LABELS;
 
   selected = signal<PeriodOption>('esteMes');
-  customFrom = signal(new Date().toISOString().slice(0, 10));
-  customTo = signal(new Date().toISOString().slice(0, 10));
+  customFrom = signal(todayInEcuador());
+  customTo = signal(todayInEcuador());
 
   rangeChange = output<DateRange>();
 

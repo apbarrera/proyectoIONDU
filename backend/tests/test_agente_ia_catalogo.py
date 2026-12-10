@@ -114,6 +114,29 @@ def test_el_monto_en_dolares_manda_y_la_palabra_gasto_no_cambia_la_categoria(
     assert [(c["field"], c["after"]) for c in cambios] == [("Monto", "$30.00")]
 
 
+@pytest.mark.parametrize(
+    "frase", ["El último gasto fue de $30", "No, el ultimo gasto era de 30 dólares."]
+)
+def test_decir_cuanto_fue_el_ultimo_gasto_lo_corrige_aunque_el_modelo_no_lo_entienda(
+    client, modelo, admin, cafe, gasto, frase
+):
+    modelo.datos = _respuesta("ninguna")
+
+    cuerpo = _enviar(client, admin, frase)
+
+    assert cuerpo["proposal"]["type"] == "expense_change"
+    cambios = cuerpo["proposal"]["expenseChange"]["changes"]
+    assert [(c["field"], c["after"]) for c in cambios] == [("Monto", "$30.00")]
+
+
+def test_contar_un_gasto_nuevo_no_se_toma_como_correccion(client, modelo, admin, cafe, gasto):
+    modelo.datos = _respuesta("ninguna")
+
+    cuerpo = _enviar(client, admin, "El último gasto fue de $30 y hoy pagué $5 de taxi")
+
+    assert cuerpo["proposal"] is None
+
+
 # ---------- Productos ----------
 def test_crear_un_producto_con_correccion(client, db, modelo, admin, cafe):
     modelo.datos = _respuesta(

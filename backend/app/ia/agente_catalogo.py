@@ -282,6 +282,20 @@ def _monto_con_moneda(texto: str, actual: Decimal) -> Decimal | None:
     return monto if monto and monto <= MONTO_MAXIMO else None
 
 
+def es_correccion_del_ultimo(texto: str) -> bool:
+    """ "El último gasto fue de $30": el modelo pequeño no lo reconoce como corrección.
+
+    Exige la frase entera y la moneda, para no confundirla con un gasto nuevo.
+    """
+    return bool(
+        re.fullmatch(
+            r"\s*(?:no,?\s+)?(?:el\s+)?ultimo gasto (?:en realidad )?(?:fue|era) (?:de )?"
+            r"(?:\$\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:dolares|usd|\$))\s*\.?\s*",
+            _sin_tildes(texto),
+        )
+    )
+
+
 def _numero_dicho(
     valor: Any, dichos: set[Decimal], *, maximo: Decimal, paso: Decimal = Decimal("0.01")
 ) -> Decimal | None:

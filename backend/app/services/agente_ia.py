@@ -43,6 +43,7 @@ from app.ia.agente_catalogo import (
     PropuestaCambioGasto,
     PropuestaProducto,
     ampliar_esquema,
+    es_correccion_del_ultimo,
     interpretar_cambio_gasto,
     interpretar_producto,
     prompt_catalogo,
@@ -158,10 +159,11 @@ class ServicioAgente:
             ),
         )
         accion = respuesta.datos.get("accion")
-        if accion == MODIFICAR_GASTO:
-            interpretacion = interpretar_cambio_gasto(
-                respuesta.datos.get("cambio_gasto"), gastos, list(categorias), hoy, texto
-            )
+        corrige_el_ultimo = es_correccion_del_ultimo(texto)
+        if accion == MODIFICAR_GASTO or corrige_el_ultimo:
+            # Si el modelo creyó otra cosa, sus datos del cambio no valen: manda el texto.
+            cambio = respuesta.datos.get("cambio_gasto") if accion == MODIFICAR_GASTO else {}
+            interpretacion = interpretar_cambio_gasto(cambio, gastos, list(categorias), hoy, texto)
         elif accion == GUARDAR_PRODUCTO:
             interpretacion = interpretar_producto(
                 respuesta.datos.get("producto_datos"),

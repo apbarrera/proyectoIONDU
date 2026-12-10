@@ -159,6 +159,9 @@ docker compose -f docker-compose.yml run --rm --no-deps api alembic upgrade head
 docker compose -f docker-compose.yml up -d
 ```
 
+**Instalaciones anteriores al 10/12/2026:** hay migraciones nuevas (numeración de ventas por empresa, permisos de los
+enlaces de contraseña y buzones del worker); sin `alembic upgrade head` esas funciones fallan.
+
 Las migraciones **no se aplican solas** al desplegar. Si una versión añade variables, revisar `.env.example`.
 
 ## Copias de seguridad (RNF-07)

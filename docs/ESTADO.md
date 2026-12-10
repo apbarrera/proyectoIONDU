@@ -3,6 +3,9 @@
 > Resumen de traspaso. Última actualización: 10 de diciembre de 2026 (revisión local completa: 215 pruebas del frontend, 641 del backend con PostgreSQL y 80 de autenticación y RLS; recorrido en el navegador con los dos roles; corregido el cierre de sesión desde la cabecera).
 > Documentos relacionados: [`DECISIONES.md`](DECISIONES.md) (el porqué de cada decisión) · [`REQUISITOS.md`](REQUISITOS.md) · [`PRESUPUESTO.md`](PRESUPUESTO.md) · [`DESPLIEGUE.md`](DESPLIEGUE.md) · [`CORRECCIONES_PDF.md`](CORRECCIONES_PDF.md)
 
+> **Antes de actualizar un servidor ya instalado:** ejecutar `alembic upgrade head` (hay migraciones nuevas).
+> Comandos en [`DESPLIEGUE.md`](DESPLIEGUE.md), sección «Actualizar».
+
 ## 1. Qué está hecho
 
 ### Infraestructura y repositorio

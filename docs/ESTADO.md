@@ -178,7 +178,6 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 
 ### B. Código pendiente
 1. Si el cliente quiere ajustar las instrucciones del agente por empresa (RF-6.12): hoy el prompt base es fijo en `app/ia/agente.py` y la pantalla simulada se quitó.
-2. Frontend: pasar los IDs de `string` a `number` (`API.md` sección 9); hoy los servicios convierten con `String(...)` y `Number(...)`.
 
 ### C. Pruebas pendientes
 1. Instalar la PWA en el celular y comprobar el service worker y la limpieza de caché al cerrar sesión.

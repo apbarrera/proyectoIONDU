@@ -176,7 +176,7 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 ### B. Código pendiente
 1. Si el cliente quiere ajustar las instrucciones del agente por empresa (RF-6.12): hoy el prompt base es fijo en `app/ia/agente.py` y la pantalla simulada se quitó.
 
-**Por decidir (visto el 10/12/2026):** el número de venta que ve el usuario es el id de la tabla, compartido por todas las empresas (la primera venta de una empresa nueva salió como `#000127`). Un número correlativo por empresa requiere una columna y una migración.
+**Resuelto el 10/12/2026:** el número de venta es correlativo por empresa (`venta.numero_venta`, migración `c7d9e1f3a246`, lo asigna un disparador). En una base ya creada hay que correr `alembic upgrade head`: las ventas anteriores se renumeran desde 1 en cada empresa. El registro de auditoría conserva el número antiguo.
 
 ### C. Pruebas pendientes
 1. Instalar la PWA en el celular y comprobar el service worker y la limpieza de caché al cerrar sesión.

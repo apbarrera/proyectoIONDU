@@ -1,45 +1,73 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable } from 'rxjs';
-import { EmailExpenseDraft } from '../models/email-draft.model';
-import { EMAIL_DRAFTS_MOCK } from '../../../mocks/email-inbox.mock';
-import { simulateRequest } from '../../../core/services/mock-http.util';
-import { ExpensesService } from './expenses.service';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, of, tap, throwError } from 'rxjs';
 
-/** Stands in for a future real inbox-scanning service (IMAP/Gmail API → parsing service). */
+import { environment } from '../../../../environments/environment';
+import { SKIP_ERROR_TOAST, apiErrorMessage } from '../../../core/utils/api-error.util';
+import { ToastService } from '../../../core/services/toast.service';
+import { ExpenseDraft } from '../models/email-draft.model';
+import { EmailInbox, EmailInboxTestResult, EmailInboxUpdate } from '../models/email-inbox.model';
+import { ExpensePaymentMethod } from '../models/expense.model';
+
+export interface ConfirmDraftInput {
+  categoryId: number;
+  total: number;
+  description?: string;
+  paymentMethod: ExpensePaymentMethod;
+}
+
+/** Facturas recibidas por correo y configuración del buzón (RF-3.2, RF-3.3). */
 @Injectable({ providedIn: 'root' })
 export class ExpenseInboxService {
-  private expenses = inject(ExpensesService);
+  private readonly http = inject(HttpClient);
+  private readonly toast = inject(ToastService);
+  private readonly draftsUrl = `${environment.apiUrl}/expense-drafts`;
+  private readonly inboxUrl = `${environment.apiUrl}/company/email-inbox`;
 
-  #drafts = signal<EmailExpenseDraft[]>(EMAIL_DRAFTS_MOCK);
+  #drafts = signal<ExpenseDraft[]>([]);
+  /** Borradores pendientes. */
   readonly drafts = this.#drafts.asReadonly();
 
-  getDrafts(): Observable<EmailExpenseDraft[]> {
-    return simulateRequest(this.#drafts());
+  loadDrafts(): Observable<ExpenseDraft[]> {
+    return this.http.get<ExpenseDraft[]>(this.draftsUrl).pipe(tap((list) => this.#drafts.set(list)));
   }
 
-  confirmDraft(draftId: string, edited: { providerName: string; providerRuc: string; amount: number; category: string }): Observable<void> {
-    const draft = this.#drafts().find((d) => d.id === draftId);
-    if (!draft) throw new Error('Borrador no encontrado.');
-
-    this.#drafts.update((list) => list.map((d) => (d.id === draftId ? { ...d, status: 'convertido' } : d)));
-
-    this.expenses
-      .createExpense({
-        date: draft.parsedDate,
-        category: edited.category,
-        providerName: edited.providerName,
-        providerRuc: edited.providerRuc,
-        total: edited.amount,
-        paymentMethod: 'transferencia',
-        description: `Gasto detectado automáticamente desde correo (${draft.subjectRaw}).`,
-      })
-      .subscribe();
-
-    return simulateRequest(undefined);
+  /** Crea el gasto (y el proveedor, si no existía) a partir del borrador. */
+  confirmDraft(id: number, input: ConfirmDraftInput): Observable<unknown> {
+    return this.http.post(`${this.draftsUrl}/${id}/confirm`, input).pipe(tap(() => this.remove(id)));
   }
 
-  discardDraft(draftId: string): Observable<void> {
-    this.#drafts.update((list) => list.map((d) => (d.id === draftId ? { ...d, status: 'descartado' } : d)));
-    return simulateRequest(undefined);
+  discardDraft(id: number): Observable<unknown> {
+    return this.http.post(`${this.draftsUrl}/${id}/discard`, null).pipe(tap(() => this.remove(id)));
+  }
+
+  /** `null` si la empresa todavía no configura el correo (solo Administrador). */
+  getInbox(): Observable<EmailInbox | null> {
+    return this.http
+      .get<EmailInbox>(this.inboxUrl, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .pipe(
+        catchError((error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 404) return of(null);
+          this.toast.error(apiErrorMessage(error));
+          return throwError(() => error);
+        }),
+      );
+  }
+
+  saveInbox(data: EmailInboxUpdate): Observable<EmailInbox> {
+    return this.http.put<EmailInbox>(this.inboxUrl, data);
+  }
+
+  /** Prueba la conexión con los datos del formulario sin guardar nada. */
+  testInbox(data: EmailInboxUpdate): Observable<EmailInboxTestResult> {
+    return this.http.post<EmailInboxTestResult>(`${this.inboxUrl}/test`, data);
+  }
+
+  deleteInbox(): Observable<unknown> {
+    return this.http.delete(this.inboxUrl);
+  }
+
+  private remove(id: number): void {
+    this.#drafts.update((list) => list.filter((d) => d.id !== id));
   }
 }

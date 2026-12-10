@@ -66,6 +66,7 @@ export const NAV_ITEMS: NavItem[] = [
     children: [
       { label: 'Empresa', link: '/settings/company' },
       { label: 'Usuarios', link: '/settings/users', roles: ['admin'] },
+      { label: 'Correo de facturas', link: '/settings/email', roles: ['admin'] },
       { label: 'Configuración IA', link: '/settings/ai' },
       { label: 'Preferencias', link: '/settings/preferences' },
     ],

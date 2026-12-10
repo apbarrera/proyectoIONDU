@@ -1,48 +1,75 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ExpenseInboxService } from '../../services/expense-inbox.service';
-import { EmailExpenseDraft } from '../../models/email-draft.model';
+import { ExpensesService } from '../../services/expenses.service';
+import { ExpenseDraft } from '../../models/email-draft.model';
+import { ExpensePaymentMethod } from '../../models/expense.model';
+import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { apiErrorCode } from '../../../../core/utils/api-error.util';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../shared/components/button/button';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { Modal } from '../../../../shared/components/modal/modal';
 import { FormField } from '../../../../shared/components/form-field/form-field';
 
-const CATEGORIES = ['Insumos', 'Servicios', 'Empaques', 'Arriendo', 'Nómina', 'Marketing', 'Otros'];
-
 @Component({
   selector: 'app-email-drafts',
-  imports: [ReactiveFormsModule, PageHeader, Button, EmptyState, Modal, FormField],
+  imports: [ReactiveFormsModule, RouterLink, PageHeader, Button, EmptyState, Modal, FormField],
   templateUrl: './email-drafts.html',
   styleUrl: './email-drafts.scss',
 })
 export class EmailDrafts {
-  inbox = inject(ExpenseInboxService);
+  private inbox = inject(ExpenseInboxService);
+  private expenses = inject(ExpensesService);
   private toast = inject(ToastService);
   private confirmDialog = inject(ConfirmDialogService);
+  private auth = inject(AuthService);
   private fb = inject(FormBuilder);
 
-  categories = CATEGORIES;
-  pending = () => this.inbox.drafts().filter((d) => d.status === 'pendiente');
+  drafts = this.inbox.drafts;
+  categories = this.expenses.categories;
+  isAdmin = computed(() => this.auth.isAdmin());
+  loading = signal(true);
+  loadError = signal(false);
+  saving = signal(false);
 
-  reviewing = signal<EmailExpenseDraft | null>(null);
+  reviewing = signal<ExpenseDraft | null>(null);
 
   form = this.fb.nonNullable.group({
-    providerName: ['', Validators.required],
-    providerRuc: ['', Validators.required],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
-    category: ['Insumos', Validators.required],
+    categoryId: [0, Validators.min(1)],
+    total: [0, [Validators.required, Validators.min(0.01)]],
+    description: ['', Validators.maxLength(1000)],
+    paymentMethod: ['transferencia' as ExpensePaymentMethod, Validators.required],
   });
 
-  open(draft: EmailExpenseDraft): void {
+  constructor() {
+    this.load();
+    // El interceptor ya muestra el motivo si falla.
+    this.expenses.loadCategories().subscribe({ error: () => undefined });
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadError.set(false);
+    this.inbox.loadDrafts().subscribe({
+      next: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set(true);
+      },
+    });
+  }
+
+  open(draft: ExpenseDraft): void {
     this.reviewing.set(draft);
     this.form.reset({
-      providerName: draft.parsedProviderName,
-      providerRuc: draft.parsedProviderRuc,
-      amount: draft.parsedAmount,
-      category: draft.parsedCategory,
+      categoryId: 0,
+      total: draft.total ?? 0,
+      description: '',
+      paymentMethod: 'transferencia',
     });
   }
 
@@ -52,26 +79,50 @@ export class EmailDrafts {
 
   confirm(): void {
     const draft = this.reviewing();
-    if (!draft || this.form.invalid) {
+    if (!draft || this.saving()) return;
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    this.inbox.confirmDraft(draft.id, this.form.getRawValue()).subscribe(() => {
-      this.toast.success('Gasto confirmado desde la factura recibida.');
-      this.close();
-    });
+    const raw = this.form.getRawValue();
+    this.saving.set(true);
+    this.inbox
+      .confirmDraft(draft.id, {
+        categoryId: Number(raw.categoryId),
+        total: raw.total,
+        description: raw.description.trim() || undefined,
+        paymentMethod: raw.paymentMethod,
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.toast.success('Gasto registrado desde la factura recibida.');
+          this.close();
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          // Otra persona ya lo resolvió: se actualiza la lista.
+          if (apiErrorCode(error) === 'DRAFT_NOT_PENDING') {
+            this.close();
+            this.load();
+          }
+        },
+      });
   }
 
-  discard(draft: EmailExpenseDraft): void {
+  discard(draft: ExpenseDraft): void {
     this.confirmDialog
       .confirm({
         title: 'Descartar factura detectada',
-        message: `¿Descartar la factura de "${draft.parsedProviderName}"? No se creará ningún gasto.`,
+        message: `¿Descartar la factura de "${draft.supplierName ?? 'proveedor desconocido'}"? No se creará ningún gasto.`,
         danger: true,
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.inbox.discardDraft(draft.id).subscribe(() => this.toast.info('Factura descartada.'));
+        this.inbox.discardDraft(draft.id).subscribe({
+          next: () => this.toast.info('Factura descartada.'),
+          error: () => this.load(),
+        });
       });
   }
 }

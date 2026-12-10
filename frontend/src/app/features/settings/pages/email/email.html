@@ -1,0 +1,70 @@
+<app-page-header
+  title="Correo de facturas"
+  subtitle="IONDU lee este buzón y deja las facturas de proveedores como borradores para que las confirmes."
+  [breadcrumb]="[{ label: 'Configuración', link: '/settings/company' }, { label: 'Correo de facturas' }]"
+/>
+
+@if (loading()) {
+  <p role="status">Cargando…</p>
+} @else if (loadError()) {
+  <p role="alert">No se pudo cargar la configuración del correo. Intenta de nuevo más tarde.</p>
+} @else {
+  <app-card title="Cuenta IMAP">
+    @if (inbox(); as current) {
+      @if (current.lastError) {
+        <p class="email-settings__status email-settings__status--error" role="alert">
+          La última lectura falló: {{ current.lastError }}
+        </p>
+      } @else if (current.lastReadAt) {
+        <p class="email-settings__status">Última lectura: {{ formatDate(current.lastReadAt) }}</p>
+      }
+    }
+
+    <form [formGroup]="form" class="email-settings__form">
+      <app-form-field label="Servidor IMAP" required hint="Por ejemplo: imap.gmail.com">
+        <input formControlName="server" autocomplete="off" />
+      </app-form-field>
+      <app-form-field label="Puerto" required>
+        <input type="number" formControlName="port" />
+      </app-form-field>
+      <app-form-field label="Seguridad" required>
+        <select formControlName="security">
+          <option value="ssl">SSL/TLS</option>
+          <option value="starttls">STARTTLS</option>
+          <option value="ninguna">Ninguna (solo pruebas)</option>
+        </select>
+      </app-form-field>
+      <app-form-field label="Usuario" required>
+        <input formControlName="username" autocomplete="off" />
+      </app-form-field>
+      <app-form-field
+        label="Clave"
+        [hint]="inbox() ? 'Déjala vacía para conservar la guardada.' : 'Muchos proveedores exigen una clave de aplicación.'"
+      >
+        <input type="password" formControlName="password" autocomplete="new-password" />
+      </app-form-field>
+      <app-form-field label="Carpeta" required>
+        <input formControlName="folder" />
+      </app-form-field>
+      <label class="email-settings__check"><input type="checkbox" formControlName="enabled" /> Leer este correo</label>
+    </form>
+
+    @if (testResult(); as result) {
+      <p
+        class="email-settings__status"
+        [class.email-settings__status--error]="!result.ok"
+        role="status"
+      >
+        {{ result.message }}
+      </p>
+    }
+
+    <div class="email-settings__actions">
+      <app-button [loading]="saving()" (clicked)="save()">Guardar</app-button>
+      <app-button variant="secondary" [loading]="testing()" (clicked)="test()">Probar conexión</app-button>
+      @if (inbox()) {
+        <app-button variant="ghost" (clicked)="remove()">Quitar</app-button>
+      }
+    </div>
+  </app-card>
+}

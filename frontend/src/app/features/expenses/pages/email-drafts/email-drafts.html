@@ -1,23 +1,40 @@
 <app-page-header
   title="Facturas recibidas"
-  subtitle="IONDU revisa tu correo y detecta facturas de proveedores automáticamente."
+  subtitle="Facturas de proveedores encontradas en el correo de la empresa. Nada se registra sin tu confirmación."
   [breadcrumb]="[{ label: 'Gastos', link: '/expenses/history' }, { label: 'Facturas recibidas' }]"
 />
 
-@if (pending().length === 0) {
-  <app-empty-state icon="mailbox" title="No hay facturas nuevas por revisar." description="IONDU seguirá monitoreando tu correo automáticamente." />
+@if (isAdmin()) {
+  <p class="email-drafts__settings">
+    <a routerLink="/settings/email">Configurar el correo de facturas</a>
+  </p>
+}
+
+@if (loading()) {
+  <p role="status">Cargando facturas…</p>
+} @else if (loadError()) {
+  <p role="alert">No se pudieron cargar las facturas.</p>
+  <app-button size="sm" variant="secondary" (clicked)="load()">Reintentar</app-button>
+} @else if (drafts().length === 0) {
+  <app-empty-state
+    icon="mailbox"
+    title="No hay facturas nuevas por revisar."
+    description="Aparecerán aquí cuando lleguen al correo de facturas configurado."
+  />
 } @else {
   <div class="email-drafts__list">
-    @for (draft of pending(); track draft.id) {
+    @for (draft of drafts(); track draft.id) {
       <div class="email-drafts__card">
         <div class="email-drafts__card-header">
           <span class="email-drafts__badge">Pendiente de revisión</span>
-          <span class="email-drafts__confidence">{{ (draft.confidence * 100).toFixed(0) }}% de confianza</span>
+          <span class="email-drafts__number">{{ draft.receiptNumber }}</span>
         </div>
-        <p class="email-drafts__provider">{{ draft.parsedProviderName }}</p>
-        <p class="email-drafts__meta">RUC: {{ draft.parsedProviderRuc }}</p>
-        <p class="email-drafts__meta">Total: ${{ draft.parsedAmount.toFixed(2) }} · Fecha: {{ draft.parsedDate }}</p>
-        <p class="email-drafts__subject">"{{ draft.subjectRaw }}" — {{ draft.fromAddress }}</p>
+        <p class="email-drafts__provider">{{ draft.supplierName ?? 'Proveedor desconocido' }}</p>
+        <p class="email-drafts__meta">RUC: {{ draft.supplierRuc ?? '—' }}</p>
+        <p class="email-drafts__meta">
+          Total: {{ draft.total === null ? '—' : '$' + draft.total.toFixed(2) }} · Fecha: {{ draft.issueDate ?? '—' }}
+        </p>
+        <p class="email-drafts__subject">"{{ draft.subject ?? 'Sin asunto' }}" — {{ draft.fromAddress }}</p>
         <div class="email-drafts__actions">
           <app-button size="sm" (clicked)="open(draft)">Revisar</app-button>
           <app-button size="sm" variant="ghost" (clicked)="discard(draft)">Descartar</app-button>
@@ -28,29 +45,51 @@
 }
 
 <app-modal [open]="!!reviewing()" title="Confirmar gasto detectado" size="md" (closed)="close()">
-  @if (reviewing()) {
+  @if (reviewing(); as draft) {
+    <p class="email-drafts__provider">{{ draft.supplierName ?? 'Proveedor desconocido' }}</p>
+    <p class="email-drafts__meta">RUC: {{ draft.supplierRuc ?? '—' }} · Comprobante: {{ draft.receiptNumber ?? '—' }}</p>
+    @if (draft.subtotal !== null) {
+      <p class="email-drafts__meta">
+        Subtotal: ${{ draft.subtotal.toFixed(2) }} · IVA: ${{ (draft.ivaAmount ?? 0).toFixed(2) }}
+      </p>
+    }
+    @if (draft.lines.length) {
+      <ul class="email-drafts__lines">
+        @for (line of draft.lines; track $index) {
+          <li>{{ line.quantity }} × {{ line.description }} — ${{ line.total.toFixed(2) }}</li>
+        }
+      </ul>
+    }
+
     <form [formGroup]="form">
-      <app-form-field label="Proveedor" required>
-        <input formControlName="providerName" />
-      </app-form-field>
-      <app-form-field label="RUC" required>
-        <input formControlName="providerRuc" />
-      </app-form-field>
-      <app-form-field label="Monto total" required>
-        <input type="number" step="0.01" formControlName="amount" />
-      </app-form-field>
       <app-form-field label="Categoría" required>
-        <select formControlName="category">
-          @for (cat of categories; track cat) {
-            <option [value]="cat">{{ cat }}</option>
+        <select formControlName="categoryId">
+          <option [ngValue]="0">Elige una categoría</option>
+          @for (cat of categories(); track cat.id) {
+            <option [ngValue]="cat.id">{{ cat.name }}</option>
           }
         </select>
+      </app-form-field>
+      <app-form-field label="Total (con IVA)" required>
+        <input type="number" step="0.01" min="0" formControlName="total" />
+      </app-form-field>
+      <app-form-field label="Método de pago" required>
+        <select formControlName="paymentMethod">
+          <option value="efectivo">Efectivo</option>
+          <option value="tarjeta_debito">Tarjeta de débito</option>
+          <option value="tarjeta_credito">Tarjeta de crédito</option>
+          <option value="transferencia">Transferencia</option>
+          <option value="cheque">Cheque</option>
+        </select>
+      </app-form-field>
+      <app-form-field label="Descripción" hint="Si la dejas vacía se usa el número de factura y el proveedor.">
+        <input formControlName="description" maxlength="1000" />
       </app-form-field>
     </form>
   }
 
   <div modal-footer>
     <app-button variant="secondary" (clicked)="close()">Cancelar</app-button>
-    <app-button (clicked)="confirm()">Confirmar gasto</app-button>
+    <app-button [loading]="saving()" (clicked)="confirm()">Confirmar gasto</app-button>
   </div>
 </app-modal>

@@ -27,7 +27,7 @@
   border-radius: 999px;
 }
 
-.email-drafts__confidence {
+.email-drafts__number {
   font-size: 0.6875rem;
   color: var(--color-text-muted);
 }
@@ -53,4 +53,16 @@
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+.email-drafts__settings {
+  margin-bottom: var(--space-4);
+  font-size: 0.875rem;
+}
+
+.email-drafts__lines {
+  margin: var(--space-2) 0 var(--space-4);
+  padding-left: var(--space-4);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
 }

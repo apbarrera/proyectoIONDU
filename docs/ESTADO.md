@@ -118,7 +118,7 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 | Dashboard | Real | `DashboardService` (`GET /api/dashboard`) |
 | Recomendaciones | Real, por reglas sobre el dashboard (no es IA) | `RecommendationsService` |
 | Empresa, configuración de facturación y firma electrónica | Real | `TenantService` |
-| Bandeja de gastos por correo | Simulado (falta IMAP en el worker). Al confirmar un borrador **sí** crea un gasto real | `ExpenseInboxService` |
+| Bandeja de gastos por correo y buzón | Real: el worker lee por IMAP y el usuario confirma o descarta cada borrador; el Administrador configura el buzón en Configuración → Correo de facturas | `ExpenseInboxService` (`/api/expense-drafts`, `/api/company/email-inbox`) |
 | Recetas y producción | Simulado (sin backend ni requisito); solo mueve el stock en memoria | `RecipesService`, `ProductionService` |
 | Usuarios (gestión) y cambio de contraseña | Real | `UserDirectoryService`, `AuthService.changePassword` |
 | Auditoría | Real: la escribe el backend, solo el Administrador la ve | `AuditService` (`GET /api/audit`) |
@@ -165,7 +165,7 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 | Infraestructura | Docker, base local, migraciones con permisos, CI, Ruff, `.gitattributes` | Desplegar en el VPS del cliente |
 | 1. Usuarios, roles y empresa | Inicio de sesión propio, gestión de usuarios, varias empresas por usuario, auditoría, **recuperación de contraseña e invitaciones por correo** (Mailpit en local) | Elegir el proveedor de correo de producción |
 | 2. Facturación y ventas | Ventas, clientes, emisión (XML, firma XAdES-BES, worker, RIDE en S3), reintentos, anulación. **SRI simulado** para demostración (`DECISIONES.md` 2.33) | Prueba real con el SRI de pruebas (requiere `.p12` y RUC habilitado) |
-| 3. Gastos | Categorías, proveedores, registrar, filtrar, editar y anular. **Compra que suma inventario** (RF-4.4) | Lectura de facturas por correo (IMAP, RF-3.2 y 3.3) |
+| 3. Gastos | Categorías, proveedores, registrar, filtrar, editar y anular. **Compra que suma inventario** (RF-4.4). **Facturas por correo** (IMAP, RF-3.2 y 3.3) | Probar con un correo real |
 | 4. Productos e inventario | Productos, movimientos, ajustes, alertas, historial, compras desde gastos | Recetas y producción (por decidir si entran al MVP) |
 | 5. Dashboard | Indicadores reales, solo Administrador | — |
 | 6. Agente IA | Texto, foto y voz para gastos e inventario, siempre con confirmación. **Límite mensual de tokens** por empresa (RF-6.1, RF-6.14, RNF-12) | Probar con voces reales y con ruido; confirmar el `pattern` del esquema contra OpenAI antes de producción |
@@ -177,7 +177,7 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 3. **Documento:** aplicar [`CORRECCIONES_PDF.md`](CORRECCIONES_PDF.md) al PDF del proyecto.
 
 ### B. Código pendiente
-1. Gastos por correo (IMAP) en el worker, con borradores que el usuario confirma (RF-3.2, RF-3.3).
+1. Configuración → IA: las instrucciones del agente siguen siendo simuladas (el límite de tokens sí es real).
 2. Frontend: pasar los IDs de `string` a `number` (`API.md` sección 9); hoy los servicios convierten con `String(...)` y `Number(...)`.
 
 ### C. Pruebas pendientes

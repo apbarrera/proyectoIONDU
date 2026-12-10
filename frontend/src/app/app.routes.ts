@@ -21,6 +21,11 @@ export const routes: Routes = [
       import('./features/auth/pages/reset-password/reset-password').then((m) => m.ResetPassword),
   },
   {
+    // Aviso de privacidad: sin guardia, se lee con o sin sesión.
+    path: 'privacidad',
+    loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy),
+  },
+  {
     path: 'select-company',
     canActivate: [companySelectionGuard],
     loadComponent: () =>

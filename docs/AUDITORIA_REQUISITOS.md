@@ -20,7 +20,7 @@
 | RNF-01, 02 y 04 Rendimiento y 100 usuarios | Sin pruebas de carga ni mediciones. |
 | RNF-03 Disponibilidad | Sin monitor externo (depende del despliegue). |
 | RNF-07 Copias de seguridad diarias | Scripts e instrucciones listos (`DESPLIEGUE.md`). Falta programar la tarea en el servidor y probar contra Supabase. |
-| RNF-20 Protección de datos personales | No hay política de privacidad ni aviso de tratamiento en la aplicación. |
+| RNF-20 Protección de datos personales | Hay un aviso en `/privacidad` marcado como borrador. Falta la revisión legal. |
 
 ## 3. Dependen del cliente o del despliegue
 
@@ -34,5 +34,5 @@
 
 ## 5. Orden propuesto
 
-1. Aviso de privacidad (RNF-20), antes de producción.
+1. Revisión legal del aviso de privacidad (RNF-20), antes de producción.
 2. Crear productos desde el agente (RF-4.5 y 6.6).

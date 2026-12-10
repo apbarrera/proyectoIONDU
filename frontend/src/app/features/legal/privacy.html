@@ -1,0 +1,53 @@
+<main class="privacy">
+  <a class="privacy__back" routerLink="/">← Volver</a>
+  <h1>Aviso de privacidad</h1>
+  <p class="privacy__draft" role="note">
+    <strong>Borrador.</strong> Este texto está pendiente de revisión legal.
+  </p>
+
+  <h2>Quién responde por tus datos</h2>
+  @if (company(); as c) {
+    <p>
+      <strong>{{ c.businessName }}</strong>, RUC {{ c.ruc }}.
+      @if (c.address) {
+        Dirección: {{ c.address }}.
+      }
+      Contacto: <a [href]="'mailto:' + c.email">{{ c.email }}</a>.
+    </p>
+  } @else {
+    <p>El responsable es la empresa que te dio acceso a IONDU. Inicia sesión para ver sus datos de contacto.</p>
+  }
+
+  <h2>Qué datos se guardan</h2>
+  <ul>
+    <li>De quienes usan el sistema: nombre, correo, rol y contraseña (cifrada de forma que no se puede leer).</li>
+    <li>De clientes y proveedores: identificación, nombre, dirección, teléfono y correo.</li>
+    <li>Del negocio: ventas, facturas, gastos, inventario y las instrucciones enviadas al asistente de IA.</li>
+    <li>De la facturación y el correo: el certificado de firma y la clave del buzón, cifrados.</li>
+    <li>Un registro de auditoría de las acciones realizadas.</li>
+  </ul>
+
+  <h2>Para qué se usan</h2>
+  <p>
+    Para registrar la actividad del negocio, emitir comprobantes electrónicos, enviar correos del sistema y proteger las
+    cuentas.
+  </p>
+
+  <h2>Con quién se comparten</h2>
+  <ul>
+    <li>Con el Servicio de Rentas Internas (SRI), al emitir comprobantes electrónicos.</li>
+    <li>Con los proveedores de alojamiento, almacenamiento y correo que hacen funcionar el sistema.</li>
+    <li>
+      Con el proveedor del modelo de IA, cuando usas el asistente: el texto, la foto o el audio que envías, y datos del
+      catálogo para interpretarlos. Las fotos y los audios no se guardan en IONDU.
+    </li>
+  </ul>
+
+  <h2>Tus derechos</h2>
+  <p>
+    La Ley Orgánica de Protección de Datos Personales del Ecuador te permite pedir el acceso, la rectificación, la
+    actualización, la eliminación y la portabilidad de tus datos, y oponerte o pedir que se suspenda su tratamiento.
+    Algunos datos, como los comprobantes tributarios, deben conservarse aunque pidas eliminarlos. Escribe al responsable;
+    si no te responde, puedes acudir a la Superintendencia de Protección de Datos Personales.
+  </p>
+</main>

@@ -37,6 +37,10 @@
           <app-icon name="settings" [size]="18" />
           Preferencias
         </a>
+        <a routerLink="/privacidad" class="app-header__dropdown-item" role="menuitem" (click)="profileMenuOpen.set(false)">
+          <app-icon name="info" [size]="18" />
+          Aviso de privacidad
+        </a>
         <button type="button" class="app-header__dropdown-item" role="menuitem" (click)="logout()">
           <app-icon name="logout" [size]="18" />
           Cerrar sesión

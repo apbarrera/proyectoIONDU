@@ -5,6 +5,7 @@ import { AiAgentService } from '../../services/ai-agent.service';
 import { ProposalCard } from '../proposal-card/proposal-card';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { AiThinking } from '../ai-thinking/ai-thinking';
+import { AI_WELCOME_MESSAGE } from '../../models/welcome-message';
 
 @Component({
   selector: 'app-floating-ai-panel',
@@ -14,6 +15,7 @@ import { AiThinking } from '../ai-thinking/ai-thinking';
 })
 export class FloatingAiPanel {
   aiAgent = inject(AiAgentService);
+  readonly welcome = AI_WELCOME_MESSAGE;
 
   open = signal(false);
   draft = signal('');

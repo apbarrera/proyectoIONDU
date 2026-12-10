@@ -5,11 +5,11 @@
 
 <div class="ai-chat">
   <div class="ai-chat__messages">
-    @if (aiAgent.messages().length === 0) {
-      <p class="ai-chat__hint">
-        Prueba escribir algo como: <em>"Compré 5 frascos para empaque por $12,50."</em>
-      </p>
-    }
+    <div class="ai-chat__row">
+      <div class="ai-chat__bubble">
+        <p class="ai-chat__text">{{ welcome }}</p>
+      </div>
+    </div>
     @for (message of aiAgent.messages(); track message.id) {
       <div class="ai-chat__row" [class.ai-chat__row--user]="message.role === 'user'">
         <div class="ai-chat__bubble" [class.ai-chat__bubble--user]="message.role === 'user'">

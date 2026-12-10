@@ -6,6 +6,7 @@ import { Button } from '../../../../shared/components/button/button';
 import { ProposalCard } from '../../components/proposal-card/proposal-card';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { AiThinking } from '../../components/ai-thinking/ai-thinking';
+import { AI_WELCOME_MESSAGE } from '../../models/welcome-message';
 
 /** Un mensaje de voz dura como máximo un minuto: luego se detiene y se envía. */
 export const MAX_RECORDING_MS = 60_000;
@@ -19,6 +20,7 @@ export const MAX_RECORDING_MS = 60_000;
 /** Un mensaje de voz dura como máximo un minuto: luego se detiene y se envía. */
 export class AiChat implements OnDestroy {
   aiAgent = inject(AiAgentService);
+  readonly welcome = AI_WELCOME_MESSAGE;
 
   draft = signal('');
   sending = signal(false);

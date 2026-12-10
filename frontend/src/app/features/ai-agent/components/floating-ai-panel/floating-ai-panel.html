@@ -10,9 +10,11 @@
     </div>
 
     <div class="floating-ai-panel__messages">
-      @if (aiAgent.messages().length === 0) {
-        <p class="floating-ai-panel__hint">Cuéntame qué compraste o gastaste y te propondré los cambios.</p>
-      }
+      <div class="floating-ai-panel__row">
+        <div class="floating-ai-panel__bubble">
+          <p class="floating-ai-panel__welcome">{{ welcome }}</p>
+        </div>
+      </div>
       @for (message of aiAgent.messages(); track message.id) {
         <div class="floating-ai-panel__row" [class.floating-ai-panel__row--user]="message.role === 'user'">
           <div class="floating-ai-panel__bubble" [class.floating-ai-panel__bubble--user]="message.role === 'user'">

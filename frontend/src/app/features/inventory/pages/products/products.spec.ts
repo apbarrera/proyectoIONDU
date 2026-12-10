@@ -209,6 +209,25 @@ describe('Products', () => {
     expect(component.categoryFormOpen()).toBe(false);
   });
 
+  it('crea con solo nombre y precio: lo demás va vacío o en cero', () => {
+    component.openCreate();
+    component.form.patchValue({ name: 'Jugo', salePrice: 1.5 });
+    component.save();
+
+    expect(apiMock.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ sku: '', name: 'Jugo', cost: 0, currentStock: 0, minStock: 0 }),
+    );
+  });
+
+  it('no crea un producto para venta sin precio', () => {
+    component.openCreate();
+    component.form.patchValue({ name: 'Jugo' });
+    component.save();
+
+    expect(apiMock.createProduct).not.toHaveBeenCalled();
+    expect(component.fieldError('salePrice')).toBe('Escribe el precio al que lo vendes.');
+  });
+
   it('no permite guardar un producto sin categoría válida', () => {
     completarFormulario('venta');
     component.form.controls.categoryId.setValue(0);

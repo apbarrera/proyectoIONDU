@@ -112,7 +112,7 @@ export class ProductsApiService {
 
   createProduct(input: CreateProductInput): Observable<Product> {
     const body = {
-      sku: input.sku,
+      sku: input.sku || undefined,
       name: input.name,
       description: input.description ?? null,
       categoryId: input.categoryId,

@@ -39,7 +39,7 @@ SKU_MAX = 25
 
 
 class ProductCreate(ApiInput):
-    sku: Text25
+    sku: Text25 | None = None  # Sin código se genera uno: P-0001, P-0002...
     name: Text150
     description: OptionalText255 | None = None
     category_id: int = Field(gt=0)

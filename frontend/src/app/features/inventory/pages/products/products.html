@@ -41,16 +41,19 @@
   (closed)="close()"
 >
   <form [formGroup]="form" class="products__form">
-    <app-form-field label="Código (SKU)" [error]="fieldError('sku')" required>
-      <input formControlName="sku" maxlength="25" />
-    </app-form-field>
-
     <app-form-field label="Nombre" [error]="fieldError('name')" required>
       <input formControlName="name" maxlength="150" />
     </app-form-field>
 
-    <app-form-field label="Descripción">
-      <textarea formControlName="description" rows="2"></textarea>
+    @if (form.controls.type.value !== 'insumo') {
+      <app-form-field label="Precio de venta" [error]="fieldError('salePrice')" required>
+        <input type="number" inputmode="decimal" min="0" step="0.01" formControlName="salePrice" />
+      </app-form-field>
+    }
+
+    <app-form-field label="Stock actual" [error]="fieldError('currentStock')">
+      <input type="number" inputmode="decimal" min="0" step="0.01" formControlName="currentStock"
+        [readonly]="!!editingId()" />
     </app-form-field>
 
     <div class="products__category">
@@ -81,36 +84,38 @@
       </div>
     }
 
-    <app-form-field label="Tipo" required>
-      <select formControlName="type">
-        <option value="venta">Producto para venta</option>
-        <option value="insumo">Insumo</option>
-        <option value="ambos">Venta e insumo</option>
-      </select>
-    </app-form-field>
-
-    <app-form-field label="Unidad" [error]="fieldError('unit')" required>
-      <input formControlName="unit" maxlength="20" />
-    </app-form-field>
-
-    @if (form.controls.type.value !== 'insumo') {
-      <app-form-field label="Precio de venta" [error]="fieldError('salePrice')">
-        <input type="number" min="0" step="0.01" formControlName="salePrice" />
+    <details class="products__more">
+      <summary>Más datos (código, costo, tipo…)</summary>
+      <div class="products__more-fields">
+      <app-form-field label="Código (SKU)" [error]="fieldError('sku')" [hint]="editingId() ? '' : 'Vacío: se genera solo.'">
+        <input formControlName="sku" maxlength="25" />
       </app-form-field>
-    }
 
-    <app-form-field label="Costo" [error]="fieldError('cost')" required>
-      <input type="number" min="0" step="0.01" formControlName="cost" />
-    </app-form-field>
+      <app-form-field label="Costo" [error]="fieldError('cost')">
+        <input type="number" inputmode="decimal" min="0" step="0.01" formControlName="cost" />
+      </app-form-field>
 
-    <app-form-field label="Stock actual" [error]="fieldError('currentStock')" required>
-      <input type="number" min="0" step="0.01" formControlName="currentStock"
-        [readonly]="!!editingId()" />
-    </app-form-field>
+      <app-form-field label="Stock mínimo" [error]="fieldError('minStock')">
+        <input type="number" inputmode="decimal" min="0" step="0.01" formControlName="minStock" />
+      </app-form-field>
 
-    <app-form-field label="Stock mínimo" [error]="fieldError('minStock')" required>
-      <input type="number" min="0" step="0.01" formControlName="minStock" />
-    </app-form-field>
+      <app-form-field label="Unidad" [error]="fieldError('unit')" required>
+        <input formControlName="unit" maxlength="20" />
+      </app-form-field>
+
+      <app-form-field label="Tipo" required>
+        <select formControlName="type">
+          <option value="venta">Producto para venta</option>
+          <option value="insumo">Insumo</option>
+          <option value="ambos">Venta e insumo</option>
+        </select>
+      </app-form-field>
+
+      <app-form-field label="Descripción">
+        <textarea formControlName="description" rows="2"></textarea>
+      </app-form-field>
+      </div>
+    </details>
 
     @if (editingId()) {
       <label class="products__active">

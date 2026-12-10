@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 
@@ -32,6 +32,7 @@ export class Products implements OnInit {
   private readonly api = inject(ProductsApiService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly typeLabels = TYPE_LABELS;
   readonly typeFilter = signal<ProductType | 'todos'>('todos');
@@ -67,16 +68,17 @@ export class Products implements OnInit {
   ];
 
   readonly form = this.fb.nonNullable.group({
-    sku: ['', Validators.required],
+    sku: [''],
     name: ['', Validators.required],
     description: [''],
     categoryId: [0, [Validators.required, Validators.min(1)]],
     type: ['venta' as ProductType, Validators.required],
     unit: ['UNIDAD', Validators.required],
-    salePrice: [0, [Validators.min(0)]],
-    cost: [0, [Validators.required, Validators.min(0)]],
-    currentStock: [0, [Validators.required, Validators.min(0)]],
-    minStock: [0, [Validators.required, Validators.min(0)]],
+    // Vacíos y no en 0: así no hay que borrar nada antes de escribir.
+    salePrice: this.fb.control<number | null>(null, Validators.min(0)),
+    cost: this.fb.control<number | null>(null, Validators.min(0)),
+    currentStock: this.fb.control<number | null>(null, Validators.min(0)),
+    minStock: this.fb.control<number | null>(null, Validators.min(0)),
     active: [true],
   });
 
@@ -84,6 +86,7 @@ export class Products implements OnInit {
     const control = this.form.controls[name];
     if (!control.touched || control.valid) return null;
     if (name === 'categoryId') return 'Elige una categoría.';
+    if (name === 'salePrice' && control.hasError('required')) return 'Escribe el precio al que lo vendes.';
     return control.hasError('min') ? 'No puede ser negativo.' : 'Este campo es obligatorio.';
   }
 
@@ -112,6 +115,7 @@ export class Products implements OnInit {
   openCreate(): void {
     this.editingId.set(null);
     this.categoryFormOpen.set(false);
+    this.#requireSku(false);
     this.form.reset({
       sku: '',
       name: '',
@@ -119,10 +123,10 @@ export class Products implements OnInit {
       categoryId: this.categories()[0]?.id ?? 0,
       type: 'venta',
       unit: 'UNIDAD',
-      salePrice: 0,
-      cost: 0,
-      currentStock: 0,
-      minStock: 0,
+      salePrice: null,
+      cost: null,
+      currentStock: null,
+      minStock: null,
       active: true,
     });
     this.formOpen.set(true);
@@ -135,6 +139,7 @@ export class Products implements OnInit {
     const categoryId = product.categoryId ??
       this.categories().find((category) => category.name === product.category)?.id ?? 0;
 
+    this.#requireSku(true);
     this.form.reset({
       sku: product.sku,
       name: product.name,
@@ -178,9 +183,28 @@ export class Products implements OnInit {
       });
   }
 
+  /** Al crear, el código es opcional (lo genera el servidor); al editar, no se puede borrar. */
+  #requireSku(required: boolean): void {
+    this.form.controls.sku.setValidators(required ? Validators.required : null);
+  }
+
+  /** Lleva al primer campo con error, aunque esté plegado o fuera de la vista. */
+  #showFirstError(): void {
+    setTimeout(() => {
+      const field = this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]');
+      field?.closest('details')?.setAttribute('open', '');
+      field?.focus();
+      field?.scrollIntoView?.({ block: 'center' });
+    });
+  }
+
   save(): void {
-    if (this.form.invalid || this.saving()) {
+    if (this.saving()) return;
+    const { type, salePrice } = this.form.controls;
+    if (type.value !== 'insumo' && !((salePrice.value ?? 0) > 0)) salePrice.setErrors({ required: true });
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.#showFirstError();
       return;
     }
 
@@ -193,11 +217,11 @@ export class Products implements OnInit {
       type: raw.type,
       unit: raw.unit.trim(),
       salePrice: raw.type === 'insumo' ? null : raw.salePrice,
-      cost: raw.cost,
-      minStock: raw.minStock,
+      cost: raw.cost ?? 0,
+      minStock: raw.minStock ?? 0,
     };
 
-    if (!input.sku || !input.name || !input.unit || input.categoryId <= 0) return;
+    if ((this.editingId() && !input.sku) || !input.name || !input.unit || input.categoryId <= 0) return;
 
     this.saving.set(true);
     const id = this.editingId();
@@ -218,7 +242,7 @@ export class Products implements OnInit {
     } else {
       const create: CreateProductInput = {
         ...input,
-        currentStock: raw.currentStock,
+        currentStock: raw.currentStock ?? 0,
       };
 
       this.api.createProduct(create)

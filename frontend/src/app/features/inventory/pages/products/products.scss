@@ -32,6 +32,29 @@
   }
 }
 
+.products__more {
+  grid-column: 1 / -1;
+
+  summary {
+    min-height: 44px;
+    align-content: center;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+}
+
+.products__more-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--space-4);
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .products__category,
 .products__new-category {
   min-width: 0;

@@ -102,6 +102,18 @@ class ProductoRepository:
             stmt = stmt.where(Producto.id_producto != excepto_id)
         return self._db.scalar(stmt.limit(1)) is not None
 
+    def codigo_libre(self, prefijo: str) -> str:
+        """Primer código sin usar en la empresa: PREFIJO-0001, PREFIJO-0002..."""
+        usados = set(
+            self._db.scalars(
+                select(Producto.codigo_principal).where(Producto.id_empresa == self._empresa_id)
+            )
+        )
+        numero = 1
+        while f"{prefijo}-{numero:04d}" in usados:
+            numero += 1
+        return f"{prefijo}-{numero:04d}"
+
     def agregar(self, producto: Producto) -> Producto:
         producto.id_empresa = self._empresa_id
         self._db.add(producto)

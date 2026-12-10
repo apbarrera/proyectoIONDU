@@ -154,6 +154,21 @@ def test_sellable_excluye_insumos_e_inactivos(client, empresas, usuarios_empresa
     assert response.json()["total"] == 1
 
 
+def test_sin_codigo_se_genera_uno_libre(client, empresas, usuarios_empresa, categoria_a):
+    a, _ = empresas
+    usuario = usuarios_empresa[a]
+    _crear_producto(client, usuario, a, categoria_a, sku="P-0001", name="Jugo")
+
+    response = client.post(
+        "/api/products",
+        json={"name": "Torta", "categoryId": categoria_a},
+        headers=_h(usuario, a),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["sku"] == "P-0002"
+
+
 def test_editar_solo_cambia_lo_enviado(client, empresas, usuarios_empresa, categoria_a):
     a, _ = empresas
     producto = _crear_producto(client, usuarios_empresa[a], a, categoria_a, salePrice=4.5).json()

@@ -60,6 +60,7 @@ from app.models import (
     Usuario,
     UsuarioEmpresa,
 )
+from app.repositories.producto import ProductoRepository
 from app.schemas.agente_ia import (
     AiAction,
     AiChange,
@@ -377,7 +378,7 @@ class ServicioAgente:
             id_categoria = cambios.get("category_id") or categorias.get(propuesta.categoria, 0)
             producto = servicio.crear(
                 ProductCreate(
-                    sku=self._codigo_libre(),
+                    sku=ProductoRepository(self.db, self.empresa_id).codigo_libre("IA"),
                     name=cambios.get("name", propuesta.nombre),
                     category_id=id_categoria,
                     type=propuesta.tipo,
@@ -595,18 +596,6 @@ class ServicioAgente:
             )
             for g, categoria in filas
         ]
-
-    def _codigo_libre(self) -> str:
-        """Código interno para un producto creado por el agente: IA-0001, IA-0002..."""
-        usados = set(
-            self.db.scalars(
-                select(Producto.codigo_principal).where(Producto.id_empresa == self.empresa_id)
-            )
-        )
-        numero = 1
-        while f"IA-{numero:04d}" in usados:
-            numero += 1
-        return f"IA-{numero:04d}"
 
     def _pendiente(self, id_accion: int) -> AccionIA:
         accion = self.db.scalar(

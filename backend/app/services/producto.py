@@ -160,7 +160,10 @@ class ProductoService:
 
     def crear(self, datos: ProductCreate) -> Product:
         self._validar_categoria(datos.category_id)
-        self._validar_codigo_libre(datos.sku)
+        if datos.sku is None:
+            datos = datos.model_copy(update={"sku": self._repo.codigo_libre("P")})
+        else:
+            self._validar_codigo_libre(datos.sku)
         producto = self._repo.agregar(Producto(**_a_columnas(datos.model_dump())))
         self._db.commit()
         return self.obtener(producto.id_producto)

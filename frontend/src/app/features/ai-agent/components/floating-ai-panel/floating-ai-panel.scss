@@ -11,7 +11,7 @@
   font-size: 1.375rem;
   cursor: pointer;
   box-shadow: var(--shadow-lg);
-  z-index: 1300;
+  z-index: 900; // por debajo de los diálogos, para no tapar sus botones
 }
 
 .floating-ai-panel__panel {
@@ -27,7 +27,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  z-index: 1300;
+  z-index: 900; // por debajo de los diálogos, para no tapar sus botones
 }
 
 .floating-ai-panel__header {

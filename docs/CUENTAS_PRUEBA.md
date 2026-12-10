@@ -11,6 +11,8 @@ Empresa y usuario **ficticios, solo para ingresar a probar**. No usarlos en prod
 | Rol | Administrador |
 | Contraseña | No se guarda en el repositorio; pedirla a quien creó la cuenta |
 
+Para probar los permisos hay además un usuario con rol Operativo en la misma empresa: `operativo@iondu.test`.
+
 La empresa empieza vacía: antes de vender hay que crear una categoría y un producto en Inventario.
 La facturación simulada (`SRI_SIMULADO_EMPRESAS`) está activa solo para la empresa demo, no para esta.
 

@@ -1,6 +1,6 @@
 # IONDU · Estado del proyecto y siguientes pasos
 
-> Resumen de traspaso. Última actualización: 26 de noviembre de 2026 (SRI simulado, límite de tokens del agente, compras que suman inventario e IVA real en Nueva venta).
+> Resumen de traspaso. Última actualización: 10 de diciembre de 2026 (revisión local completa: 215 pruebas del frontend, 641 del backend con PostgreSQL y 80 de autenticación y RLS; recorrido en el navegador con los dos roles; corregido el cierre de sesión desde la cabecera).
 > Documentos relacionados: [`DECISIONES.md`](DECISIONES.md) (el porqué de cada decisión) · [`REQUISITOS.md`](REQUISITOS.md) · [`PRESUPUESTO.md`](PRESUPUESTO.md) · [`DESPLIEGUE.md`](DESPLIEGUE.md) · [`CORRECCIONES_PDF.md`](CORRECCIONES_PDF.md)
 
 ## 1. Qué está hecho
@@ -46,9 +46,8 @@
 - Endpoints según [`API.md`](API.md): `GET/POST /api/product-categories` y `GET/POST /api/products`, `GET/PATCH /api/products/{id}`, con páginas, búsqueda y filtros (`categoryId`, `type`, `lowStock`).
 - Capas: `models/` (empresa, categoría y producto, idénticos a `schema.sql`, comprobado con `alembic check`) → `repositories/` (cada repositorio recibe la empresa y todas sus consultas la filtran) → `services/` (reglas: categoría de la misma empresa, código único por empresa, el stock no se edita) → `schemas/` (validación y nombres del contrato) → `api/`.
 - **Errores con formato único** (`app/core/errors.py`): `{"error": {"code", "message", "details"}}`, con mensajes de validación en español por campo.
-- **Empresa provisional** (`app/api/deps.py`): solo con `APP_ENV=development` se toma del encabezado `X-Empresa-Id`; en cualquier otro entorno responde 401. Con Supabase Auth solo cambia esa función.
-- Pendiente de la base: desactivar productos (falta la columna `activo`) y la restricción `UNIQUE` del código (hoy lo valida el servicio).
-- Pruebas del módulo incluido el aislamiento entre empresas (207 en total en el backend). Las de base de datos usan `TEST_DATABASE_URL` (ver sección 3) y en el CI corren contra un PostgreSQL temporal.
+- **Empresa de la petición** (`app/api/deps.py`): sale del token; sin token, `X-Empresa-Id` solo vale en desarrollo.
+- Pruebas incluido el aislamiento entre empresas. Las de base de datos usan `TEST_DATABASE_URL` (ver sección 3) y en el CI corren contra un PostgreSQL temporal.
 
 ### Backend: base de la facturación del SRI (adelanto del Sprint 2)
 - `app/sri/identificacion.py`: valida cédula, RUC (persona natural, sociedad y entidad pública), pasaporte,
@@ -63,26 +62,24 @@
 - `app/core/cifrado.py` (AES-256-GCM con `MASTER_ENCRYPTION_KEY`) y `app/sri/certificado.py` (abrir el `.p12`, titular y vencimiento): listos para guardar y usar el certificado de cada empresa (`DECISIONES.md` 2.5).
 - `app/sri/xades.py`: **firma XAdES-BES** como exige el SRI (RSA-SHA1), verificada en las pruebas con una librería independiente (`DECISIONES.md` 2.23).
 - Sin base de datos; 117 pruebas (ninguna se conecta al SRI).
-- Falta para facturar: la prueba real contra el SRI de pruebas (requiere el `.p12` y el RUC del cliente); guardar ventas y facturas en la base y los reintentos en el worker (requieren el esquema corregido).
+- Las ventas y facturas ya se guardan en la base y el worker reintenta. Falta para facturar: la prueba real contra el SRI de pruebas (requiere el `.p12` y el RUC del cliente).
 
 ### Backend (base)
 - FastAPI con `/api/health`, hora en `America/Guayaquil`, configuración solo por variables de entorno y documentación `/api/docs` únicamente fuera de producción.
 - **Conexión a PostgreSQL** con SQLAlchemy 2.1 + psycopg 3 (`app/db/session.py`): una conexión compartida con pool pequeño, zona horaria de Ecuador y *timeout* de 5 s. Los endpoints piden la sesión con `Depends(get_db)`.
 - `/api/health` informa también el estado de la base: `"database": "ok" | "error" | "not_configured"` (siempre responde 200 si el proceso vive).
-- **Migraciones con Alembic** (`backend/alembic/`): configurado y probado, **todavía sin migraciones**. La primera será el esquema de `database/schema.sql` cuando tenga sus correcciones.
+- **Migraciones con Alembic** (`backend/alembic/`): crean todo el esquema desde una base vacía, con RLS y permisos; el CI lo comprueba con `alembic upgrade head && alembic check`.
 - **Clase base de los modelos** (`app/db/base.py`) con nombres de restricciones fijos; los modelos irán en `app/models/`.
 - **Ruff** revisa y formatea el código (`backend/pyproject.toml`); las migraciones nuevas se formatean solas.
 - Estructura por capas acordada (patrón Repositorio del PDF): `api/` (endpoints) → `schemas/` (datos de entrada y salida) → `services/` (reglas de negocio) → `repositories/` (consultas, siempre por `id_empresa`) → `models/` (tablas). Las carpetas se crean cuando se necesitan.
 - Worker con latido (`/tmp/worker-heartbeat`) y apagado limpio ante SIGTERM.
-- El login ya existe (Supabase Auth); los módulos del frontend se conectan a `/api/...` uno por uno (ver "Frontend: conexión con la API").
+- El login es propio (ver arriba); el estado de cada módulo del frontend está en "Frontend: conexión con la API".
 
 ### Base de datos (Ariana)
 - **Modelos de las 17 tablas** en `backend/app/models/` con el esquema corregido: `usuario_empresa` con UUID de
   Supabase y varias empresas por usuario, `timestamptz`, `activo` y `UNIQUE` en producto, claves foráneas por
   `(id_empresa, …)` para que la base impida mezclar datos entre empresas, campos anti-duplicados en `gasto`.
-- Migraciones Alembic encadenadas (agregar campos, empresa en movimientos, restricción de stock). El esquema
-  completo se instala hoy con `backend/scripts/instalar_esquema_limpio.py` y los triggers con
-  `instalar_funciones_triggers.py`; **falta la migración que cree todo desde cero** para Supabase.
+- Migraciones Alembic encadenadas desde el esquema inicial: `alembic upgrade head` deja la base completa.
 - Auditoría de seguridad de la base (RLS, roles, permisos) y sus pendientes en [`SEGURIDAD_BD.md`](SEGURIDAD_BD.md).
 - `database/schema.sql` es el esquema original (sin corregir); queda como referencia histórica.
 
@@ -100,7 +97,7 @@
 - **Productos:** "+ Nuevo producto" ofrece agregar uno solo o cargar un documento (CSV o Excel) con plantilla descargable, vista previa y validación por fila. El código se genera solo y la categoría y unidad ofrecen sugerencias o texto libre. Se quitaron recetas y fabricación (ver `DECISIONES.md` 3.1.1).
 - **Ventanas flotantes:** ya no se cierran si el clic empieza dentro y termina afuera.
 - **Cierre de sesión:** limpia `localStorage`, `sessionStorage` y la caché del service worker (regla de `CLAUDE.md`).
-- 90 pruebas del frontend.
+- 215 pruebas del frontend.
 
 ### Frontend: conexión con la API
 
@@ -179,6 +176,8 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 ### B. Código pendiente
 1. Si el cliente quiere ajustar las instrucciones del agente por empresa (RF-6.12): hoy el prompt base es fijo en `app/ia/agente.py` y la pantalla simulada se quitó.
 
+**Por decidir (visto el 10/12/2026):** el número de venta que ve el usuario es el id de la tabla, compartido por todas las empresas (la primera venta de una empresa nueva salió como `#000127`). Un número correlativo por empresa requiere una columna y una migración.
+
 ### C. Pruebas pendientes
 1. Instalar la PWA en el celular y comprobar el service worker y la limpieza de caché al cerrar sesión.
 2. Revisar en un celular real. En emulación (360 px, 09/12/2026) ya se revisaron las pantallas y se corrigió el botón flotante, que tapaba el micrófono del Agente IA y la confirmación de una venta.
@@ -221,6 +220,6 @@ Ya no existen los usuarios de ejemplo `admin@iondu.demo` y `operador@iondu.demo`
 - El contenedor en `localhost:8080` usa la imagen que se construyó la última vez; se actualiza con `docker compose up -d --build`.
 - `docker compose up` exige `POSTGRES_PASSWORD` en el `.env` (cualquier valor; ver `.env.example`). Si falta, muestra un error que lo pide.
 - Backend sin Docker: Python 3.12 y un entorno virtual en `backend/.venv` (`py -3.12 -m venv .venv` y `.venv\Scripts\python -m pip install -r requirements-dev.txt`). La extensión **Ruff** de VS Code formatea al guardar.
-- Git avisa de que cambiará LF por CRLF en cada commit. Conviene agregar un `.gitattributes` para unificar los saltos de línea.
+- Los saltos de línea se unifican con `.gitattributes`.
 - Commits: formato `tipo(alcance): descripción` en español, sin menciones a IA (ver `CLAUDE.md`).
 - Reglas que no se rompen: solo PostgreSQL en Supabase, todo filtrado por `id_empresa`, rutas HTTP relativas `/api/...`, `.p12` solo en memoria y la IA nunca altera ingresos.

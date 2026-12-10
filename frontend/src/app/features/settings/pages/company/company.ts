@@ -61,6 +61,12 @@ export class Company {
   }
 
   constructor() {
+    // El Operativo consulta los datos, pero no los edita.
+    if (!this.isAdmin()) {
+      this.form.disable();
+      this.billingForm.disable();
+    }
+
     this.tenantService.getTenant().subscribe({
       next: (tenant) => {
         this.form.patchValue({

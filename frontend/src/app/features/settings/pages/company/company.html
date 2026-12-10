@@ -93,13 +93,14 @@
 
   <div class="company__form">
     <app-form-field label="Archivo de firma (.p12)" hint="Máximo 5 MiB. Se guarda cifrado; nunca en disco.">
-      <input type="file" accept=".p12" (change)="onCertificateSelected($event)" />
+      <input type="file" accept=".p12" [disabled]="!isAdmin()" (change)="onCertificateSelected($event)" />
     </app-form-field>
     <app-form-field label="Contraseña de la firma">
       <input
         type="password"
         autocomplete="off"
         [value]="certificatePassword()"
+        [disabled]="!isAdmin()"
         (input)="certificatePassword.set($any($event.target).value)"
       />
     </app-form-field>

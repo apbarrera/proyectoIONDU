@@ -203,7 +203,7 @@ export class AuthService {
       email: profile.email ?? '',
       fullName,
       role: profile.role,
-      tenantId: String(profile.tenantId),
+      tenantId: profile.tenantId,
       active: profile.active,
       avatarInitials: initials,
       createdAt: this.#accountCreatedAt() ?? '',

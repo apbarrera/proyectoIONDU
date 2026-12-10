@@ -114,7 +114,7 @@ export class ProductsApiService {
       .pipe(map((item) => this.toProduct(item)));
   }
 
-  updateProduct(id: string, input: UpdateProductInput): Observable<Product> {
+  updateProduct(id: number, input: UpdateProductInput): Observable<Product> {
     const body = {
       sku: input.sku,
       name: input.name,
@@ -135,7 +135,7 @@ export class ProductsApiService {
 
   private toProduct(dto: ProductDto): Product {
     return {
-      id: String(dto.id),
+      id: dto.id,
       sku: dto.sku,
       name: dto.name,
       description: dto.description,

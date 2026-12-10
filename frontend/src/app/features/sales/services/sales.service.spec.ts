@@ -56,7 +56,7 @@ describe('SalesService', () => {
     service.getSales().subscribe();
     httpMock.expectOne(() => true).flush({ items: [dto(1)], total: 1, page: 1, pageSize: 100 });
 
-    expect(service.sales()[0].items.map((i) => i.productId)).toEqual(['12', '']);
+    expect(service.sales()[0].items.map((i) => i.productId)).toEqual([12, 0]);
   });
 
   it('createSale envía el cuerpo del contrato y agrega la venta al inicio', () => {
@@ -78,7 +78,7 @@ describe('SalesService', () => {
     });
     req.flush(dto(9));
 
-    expect(service.sales()[0].id).toBe('9');
+    expect(service.sales()[0].id).toBe(9);
   });
 
   it('trae quién registró la venta y el estado de su factura', () => {
@@ -113,7 +113,7 @@ describe('SalesService', () => {
     service.getSales().subscribe();
     httpMock.expectOne(() => true).flush({ items: [dto(1)], total: 1, page: 1, pageSize: 100 });
 
-    service.voidSale('1', '  Error de cobro ').subscribe();
+    service.voidSale(1, '  Error de cobro ').subscribe();
     const req = httpMock.expectOne('/api/sales/1/void');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ reason: 'Error de cobro' });

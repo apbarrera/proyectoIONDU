@@ -42,7 +42,7 @@ export class Products implements OnInit {
   readonly creatingCategory = signal(false);
   readonly categoryFormOpen = signal(false);
   readonly formOpen = signal(false);
-  readonly editingId = signal<string | null>(null);
+  readonly editingId = signal<number | null>(null);
 
   readonly filteredProducts = computed(() => {
     const filter = this.typeFilter();

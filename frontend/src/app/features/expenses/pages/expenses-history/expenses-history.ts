@@ -38,11 +38,11 @@ export class ExpensesHistory {
   readonly paymentLabels = PAYMENT_LABELS;
   readonly paymentMethods = Object.entries(PAYMENT_LABELS) as [ExpensePaymentMethod, string][];
   readonly categories = this.expensesService.categories;
-  readonly trackById = (row: Expense): string => row.id;
+  readonly trackById = (row: Expense): string => String(row.id);
 
   loading = signal(true);
   busy = signal(false);
-  selectedId = signal<string | null>(null);
+  selectedId = signal<number | null>(null);
   voiding = signal(false);
   voidReason = signal('');
   editing = signal(false);

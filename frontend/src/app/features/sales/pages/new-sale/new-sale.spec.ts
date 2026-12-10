@@ -9,7 +9,7 @@ describe('NewSale', () => {
   let fixture: ComponentFixture<NewSale>;
   let httpMock: HttpTestingController;
 
-  const line = { productId: '1', productName: 'Torta', unitPrice: 25, quantity: 1, availableStock: 5 };
+  const line = { productId: 1, productName: 'Torta', unitPrice: 25, quantity: 1, availableStock: 5 };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -102,7 +102,7 @@ describe('NewSale', () => {
   });
 
   it('registra la venta enviando productId y cantidad, sin precio, y con consumidor final como null', () => {
-    component.cart.set([{ ...line, productId: '12', quantity: 2 }]);
+    component.cart.set([{ ...line, productId: 12, quantity: 2 }]);
     component.confirmSale();
 
     const req = httpMock.expectOne((r) => r.url === '/api/sales' && r.method === 'POST');

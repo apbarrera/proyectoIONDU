@@ -33,12 +33,12 @@ export class DashboardService {
         salesCount: dto.salesCount,
         expensesCount: dto.expensesCount,
         averageTicket: dto.averageTicket,
-        topProducts: dto.topProducts.map((p) => ({ ...p, productId: String(p.productId) })),
+        topProducts: dto.topProducts,
         dailySeries: dto.dailySeries,
         expensesByCategory: dto.expensesByCategory,
         inventory: {
           ...dto.inventory,
-          lowStockProducts: dto.inventory.lowStockProducts.map((p) => ({ ...p, productId: String(p.productId) })),
+          lowStockProducts: dto.inventory.lowStockProducts,
         },
       })),
     );

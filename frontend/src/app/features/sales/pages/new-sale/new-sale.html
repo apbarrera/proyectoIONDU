@@ -10,7 +10,7 @@
       <select class="new-sale__select" aria-label="Producto" [ngModel]="selectedProductId()" (ngModelChange)="selectedProductId.set($event)">
         <option value="" disabled>Selecciona un producto</option>
         @for (p of sellableProducts(); track p.id) {
-          <option [value]="p.id">{{ p.name }} — ${{ p.salePrice }}</option>
+          <option [ngValue]="p.id">{{ p.name }} — ${{ p.salePrice }}</option>
         }
       </select>
       <app-button [disabled]="!selectedProductId()" (clicked)="addToCart()">Agregar</app-button>

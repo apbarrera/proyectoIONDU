@@ -44,7 +44,7 @@ describe('ExpensesService', () => {
       .flush({ items: [expenseDto(12)], total: 1, page: 1, pageSize: 100 });
 
     const expense = service.expenses()[0];
-    expect(expense.id).toBe('12');
+    expect(expense.id).toBe(12);
     expect(expense.category).toBe('Servicios');
     expect(expense.providerRuc).toBe('1790016919001');
     expect(expense.sourceType).toBe('manual');
@@ -78,7 +78,7 @@ describe('ExpensesService', () => {
     });
     req.flush(expenseDto(13));
 
-    expect(service.expenses()[0].id).toBe('13');
+    expect(service.expenses()[0].id).toBe(13);
   });
 
   it('envía los productos comprados para sumarlos al inventario (RF-4.4)', () => {
@@ -92,8 +92,8 @@ describe('ExpensesService', () => {
         paymentMethod: 'efectivo',
         description: 'Frascos',
         items: [
-          { productId: '7', quantity: 5, unitCost: 2.5 },
-          { productId: '9', quantity: 2 },
+          { productId: 7, quantity: 5, unitCost: 2.5 },
+          { productId: 9, quantity: 2 },
         ],
       })
       .subscribe();

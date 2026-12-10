@@ -42,7 +42,7 @@ export class AuditService {
       if (value) params = params.set(key, value);
     }
     return this.http.get<PageDto<AuditEntryDto>>(this.baseUrl, { params }).pipe(
-      map((result) => ({ ...result, items: result.items.map((dto) => ({ ...dto, id: String(dto.id) })) })),
+      
       tap((result) => {
         this.#page = result.page;
         this.#total.set(result.total);

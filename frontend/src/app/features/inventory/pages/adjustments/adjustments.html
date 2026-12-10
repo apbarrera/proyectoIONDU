@@ -7,9 +7,9 @@
 <app-card title="Nuevo ajuste">
   <label class="adjustments__label" for="adj-product">Producto</label>
   <select id="adj-product" class="adjustments__select" [ngModel]="selectedProductId()" (ngModelChange)="onProductChange($event)">
-    <option value="" disabled>Selecciona un producto</option>
+    <option [ngValue]="null" disabled>Selecciona un producto</option>
     @for (p of productsService.products(); track p.id) {
-      <option [value]="p.id">{{ p.name }}</option>
+      <option [ngValue]="p.id">{{ p.name }}</option>
     }
   </select>
 

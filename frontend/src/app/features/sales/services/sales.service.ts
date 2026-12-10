@@ -101,7 +101,7 @@ export class SalesService {
    * Anula la venta (solo Administrador): el backend devuelve el stock y la deja como `anulada`.
    * Una venta con factura autorizada o en proceso no se anula aquí (requiere nota de crédito).
    */
-  voidSale(id: string, reason: string): Observable<Sale> {
+  voidSale(id: number, reason: string): Observable<Sale> {
     return this.http
       .post<SaleDto>(`${this.baseUrl}/${encodeURIComponent(id)}/void`, { reason: reason.trim() })
       .pipe(
@@ -112,7 +112,7 @@ export class SalesService {
 
   private toSale(dto: SaleDto): Sale {
     const items: SaleLineItem[] = dto.items.map((item) => ({
-      productId: item.productId === null ? '' : String(item.productId),
+      productId: item.productId ?? 0,
       productName: item.productName,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
@@ -120,7 +120,7 @@ export class SalesService {
     }));
 
     const sale: Sale = {
-      id: String(dto.id),
+      id: dto.id,
       folio: String(dto.id).padStart(6, '0'),
       date: dto.date,
       customerId: dto.customerId,

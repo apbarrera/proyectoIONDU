@@ -26,7 +26,7 @@ export interface Supplier {
 
 /** Gasto tal como lo guarda el backend: solo tiene el total (la base no separa el IVA todavía). */
 export interface Expense {
-  id: string;
+  id: number;
   date: string;
   categoryId: number;
   category: string;

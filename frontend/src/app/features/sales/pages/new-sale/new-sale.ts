@@ -19,7 +19,7 @@ import { Switch } from '../../../../shared/components/switch/switch';
 import { calculateSaleTotals } from '../../utils/sale-totals';
 
 interface CartLine {
-  productId: string;
+  productId: number;
   productName: string;
   unitPrice: number;
   quantity: number;
@@ -49,7 +49,7 @@ export class NewSale {
 
   sellableProducts = computed(() => this.products().filter((p) => p.salePrice != null && p.active));
 
-  selectedProductId = signal('');
+  selectedProductId = signal<number | null>(null);
   customerName = signal('');
   paymentMethod = signal<PaymentMethod>('efectivo');
   observation = signal('');
@@ -146,15 +146,15 @@ export class NewSale {
         },
       ];
     });
-    this.selectedProductId.set('');
+    this.selectedProductId.set(null);
   }
 
-  updateQuantity(productId: string, quantity: number): void {
+  updateQuantity(productId: number, quantity: number): void {
     if (quantity < 1) return;
     this.cart.update((lines) => lines.map((l) => (l.productId === productId ? { ...l, quantity } : l)));
   }
 
-  removeFromCart(productId: string): void {
+  removeFromCart(productId: number): void {
     this.cart.update((lines) => lines.filter((l) => l.productId !== productId));
   }
 
@@ -170,7 +170,7 @@ export class NewSale {
         switchMap((customer) =>
           this.salesService.createSale({
             customerId: customer?.id ?? null,
-            items: this.cart().map((l) => ({ productId: Number(l.productId), quantity: l.quantity })),
+            items: this.cart().map((l) => ({ productId: l.productId, quantity: l.quantity })),
             paymentMethod: this.paymentMethod(),
             observation: this.observation() || undefined,
           }),

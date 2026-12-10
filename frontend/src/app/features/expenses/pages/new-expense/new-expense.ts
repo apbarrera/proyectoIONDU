@@ -17,7 +17,7 @@ import { Switch } from '../../../../shared/components/switch/switch';
 /** Fila de la compra en el formulario: el producto puede no estar elegido todavía. */
 interface PurchaseRow {
   key: number;
-  productId: string;
+  productId: number | null;
   quantity: number | null;
   unitCost: number | null;
 }
@@ -106,7 +106,7 @@ export class NewExpense {
   }
 
   addRow(): void {
-    this.rows.update((rows) => [...rows, { key: this.#nextKey++, productId: '', quantity: 1, unitCost: null }]);
+    this.rows.update((rows) => [...rows, { key: this.#nextKey++, productId: null, quantity: 1, unitCost: null }]);
   }
 
   removeRow(key: number): void {
@@ -123,7 +123,7 @@ export class NewExpense {
     return value === '' ? null : Number(value);
   }
 
-  unitOf(productId: string): string {
+  unitOf(productId: number | null): string {
     return this.products().find((p) => p.id === productId)?.unit ?? '';
   }
 
@@ -149,7 +149,7 @@ export class NewExpense {
     }
     const raw = this.form.getRawValue();
     const items: PurchaseItem[] = this.addsStock()
-      ? this.rows().map((r) => ({ productId: r.productId, quantity: r.quantity!, unitCost: r.unitCost }))
+      ? this.rows().map((r) => ({ productId: r.productId!, quantity: r.quantity!, unitCost: r.unitCost }))
       : [];
     this.submitting.set(true);
 

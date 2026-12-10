@@ -21,7 +21,7 @@ export class BillingService {
   #invoices = signal<Invoice[]>([]);
   readonly invoices = this.#invoices.asReadonly();
 
-  getInvoiceForSale(saleId: string): Invoice | undefined {
+  getInvoiceForSale(saleId: number): Invoice | undefined {
     return this.#invoices().find((i) => i.saleId === saleId);
   }
 
@@ -40,7 +40,7 @@ export class BillingService {
   }
 
   /** Descarga el RIDE (PDF) de la factura de una venta. */
-  downloadRide(saleId: string): Observable<Blob> {
+  downloadRide(saleId: number): Observable<Blob> {
     return this.http.get(`${this.salesUrl}/${encodeURIComponent(saleId)}/invoice/ride`, {
       responseType: 'blob',
     });

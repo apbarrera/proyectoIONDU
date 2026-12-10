@@ -38,7 +38,7 @@ describe('AiAgentService', () => {
 
     const [user, assistant] = service.messages();
     expect(user.content).toBe('Gasté $25 en empaques');
-    expect(assistant.interactionId).toBe('12');
+    expect(assistant.interactionId).toBe(12);
     expect(service.interactions()[0].proposal?.expense?.amount).toBe(25);
   });
 
@@ -85,7 +85,7 @@ describe('AiAgentService', () => {
 
     const [user, assistant] = service.messages();
     expect(user.content).toBe('🎙️ «Gasté 25 en fundas»');
-    expect(assistant.interactionId).toBe('40');
+    expect(assistant.interactionId).toBe(40);
     expect(service.interactions()[0]).toMatchObject({ inputType: 'voz', instruction: '[Voz] Gasté 25 en fundas' });
   });
 
@@ -109,7 +109,7 @@ describe('AiAgentService', () => {
 
     const [user, assistant] = service.messages();
     expect(user.attachments?.[0]).toMatchObject({ type: 'image', name: 'ticket.jpg' });
-    expect(assistant.interactionId).toBe('31');
+    expect(assistant.interactionId).toBe(31);
     expect(service.interactions()[0]).toMatchObject({ inputType: 'imagen', instruction: '[Imagen] Compra de fundas' });
   });
 
@@ -127,7 +127,7 @@ describe('AiAgentService', () => {
     service.send('Gasté $25 en empaques').subscribe();
     http.expectOne('/api/ai/messages').flush({ actionId: 12, reply: '…', proposal: PROPOSAL });
 
-    service.confirmProposal('12', { amount: 30 });
+    service.confirmProposal(12, { amount: 30 });
     const request = http.expectOne('/api/ai/actions/12/confirm');
     expect(request.request.body).toEqual({ total: 30 });
     request.flush({ actionId: 12, status: 'corregido', expenseId: 9 });
@@ -156,7 +156,7 @@ describe('AiAgentService', () => {
     });
 
     expect(service.interactions()[0]).toMatchObject({
-      id: '3',
+      id: 3,
       result: 'sin_propuesta',
       interpretedData: '¿Cuánto pagaste?',
     });
@@ -184,7 +184,7 @@ describe('AiAgentService', () => {
     });
     expect(service.interactions()[0].proposal?.inventory?.resultingStock).toBe(180);
 
-    service.confirmProposal('22', { quantity: 18 });
+    service.confirmProposal(22, { quantity: 18 });
     const request = http.expectOne('/api/ai/actions/22/confirm');
     expect(request.request.body).toEqual({ quantity: 18 });
     request.flush({ actionId: 22, status: 'corregido', expenseId: null, movementId: 253 });

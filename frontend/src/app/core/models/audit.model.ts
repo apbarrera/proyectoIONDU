@@ -10,7 +10,7 @@ export type AuditModule =
 
 /** Registro de GET /api/audit. Lo escribe el backend; el navegador solo lo lee. */
 export interface AuditEntry {
-  id: string;
+  id: number;
   timestamp: string;
   userId: string | null;
   userName: string;

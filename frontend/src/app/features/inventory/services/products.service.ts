@@ -37,7 +37,7 @@ export class ProductsService {
     });
   }
 
-  getProduct(id: string): Product | undefined {
+  getProduct(id: number | null): Product | undefined {
     return this.#products().find((p) => p.id === id);
   }
 
@@ -46,7 +46,7 @@ export class ProductsService {
    * (el backend no tiene recetas ni fabricación). `type`, `reference` y `createdBy` no se guardan.
    */
   applyStockChange(params: {
-    productId: string;
+    productId: number;
     delta: number;
     type: MovementType;
     reference: string;

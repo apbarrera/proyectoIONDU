@@ -31,14 +31,14 @@ describe('NewExpense', () => {
     const [row] = component.rows();
     expect(component.purchaseError()).toContain('Elige el producto');
 
-    component.updateRow(row.key, { productId: '7', quantity: 0 });
+    component.updateRow(row.key, { productId: 7, quantity: 0 });
     expect(component.purchaseError()).toContain('mayor que 0');
 
     component.updateRow(row.key, { quantity: 5 });
     expect(component.purchaseError()).toBe('');
 
     component.addRow();
-    component.updateRow(component.rows()[1].key, { productId: '7', quantity: 1 });
+    component.updateRow(component.rows()[1].key, { productId: 7, quantity: 1 });
     expect(component.purchaseError()).toContain('no puede repetirse');
 
     component.removeRow(component.rows()[1].key);

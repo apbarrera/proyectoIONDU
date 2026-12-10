@@ -148,18 +148,18 @@ export class AiAgentService {
   ): Observable<AiMessage> {
     const reply = request.pipe(
       map((dto) => {
-        let interactionId: string | undefined;
+        let interactionId: number | undefined;
         if (dto.actionId !== null && dto.proposal) {
           const user = this.auth.currentUser();
           const interaction: AiInteraction = {
-            id: String(dto.actionId),
+            id: dto.actionId,
             userId: user?.id ?? '',
             userName: user?.fullName ?? 'Usuario',
             timestamp: new Date().toISOString(),
             inputType,
             instruction: instructionFor(dto),
             interpretedData: dto.proposal.summary,
-            proposal: toProposal(String(dto.actionId), dto.proposal),
+            proposal: toProposal(dto.actionId, dto.proposal),
             result: 'pendiente',
           };
           this.#interactions.update((list) => [interaction, ...list]);
@@ -176,7 +176,7 @@ export class AiAgentService {
   }
 
   /** Confirma la propuesta; con `corrections`, queda como "corregida" (RF-6.10). */
-  confirmProposal(interactionId: string, corrections?: AiProposalCorrections): void {
+  confirmProposal(interactionId: number, corrections?: AiProposalCorrections): void {
     const body: Record<string, number> = {};
     if (corrections?.amount !== undefined) body['total'] = corrections.amount;
     if (corrections?.categoryId !== undefined) body['categoryId'] = corrections.categoryId;
@@ -190,7 +190,7 @@ export class AiAgentService {
       .subscribe((result) => this.#setResult(interactionId, result.status, result.expenseId, result.movementId));
   }
 
-  cancelProposal(interactionId: string): void {
+  cancelProposal(interactionId: number): void {
     this.http
       .post<void>(`${this.baseUrl}/actions/${interactionId}/cancel`, null)
       .subscribe(() => this.#setResult(interactionId, 'cancelado'));
@@ -201,14 +201,14 @@ export class AiAgentService {
     return this.http.get<PageDto<AiActionDto>>(`${this.baseUrl}/actions`, { params: { pageSize: 100 } }).pipe(
       map((page) =>
         page.items.map((dto) => ({
-          id: String(dto.id),
+          id: dto.id,
           userId: '',
           userName: dto.userName,
           timestamp: dto.timestamp,
           inputType: dto.inputType ?? 'texto',
           instruction: dto.instruction,
           interpretedData: dto.proposal?.summary ?? dto.reply,
-          proposal: dto.proposal ? toProposal(String(dto.id), dto.proposal) : null,
+          proposal: dto.proposal ? toProposal(dto.id, dto.proposal) : null,
           result: dto.status,
           expenseId: dto.expenseId,
           movementId: dto.movementId,
@@ -218,7 +218,7 @@ export class AiAgentService {
     );
   }
 
-  #reply(content: string, interactionId?: string): AiMessage {
+  #reply(content: string, interactionId?: number): AiMessage {
     const message: AiMessage = {
       id: generateId(),
       role: 'assistant',
@@ -231,7 +231,7 @@ export class AiAgentService {
   }
 
   #setResult(
-    interactionId: string,
+    interactionId: number,
     result: AiInteractionResult,
     expenseId?: number | null,
     movementId?: number | null,
@@ -246,7 +246,7 @@ export class AiAgentService {
   }
 }
 
-function toProposal(id: string, dto: AiProposalDto): AiProposal {
+function toProposal(id: number, dto: AiProposalDto): AiProposal {
   if (dto.type === 'inventory' && dto.inventory) {
     return { id, type: 'inventory', summary: dto.summary, inventory: dto.inventory };
   }

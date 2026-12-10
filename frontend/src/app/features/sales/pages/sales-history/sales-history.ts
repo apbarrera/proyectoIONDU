@@ -90,10 +90,10 @@ export class SalesHistory {
   readonly paymentLabels = PAYMENT_LABELS;
   readonly statusLabels = INVOICE_STATUS_LABELS;
   readonly statusTones = INVOICE_STATUS_TONES;
-  readonly trackById = (row: SaleRow): string => row.id;
+  readonly trackById = (row: SaleRow): string => String(row.id);
 
   filter = signal<InvoiceFilter>('all');
-  selectedId = signal<string | null>(null);
+  selectedId = signal<number | null>(null);
   busy = signal(false);
   loading = signal(true);
   /** Formulario de anulación abierto dentro del detalle. */
@@ -101,7 +101,7 @@ export class SalesHistory {
   voidReason = signal('');
 
   rows = computed<SaleRow[]>(() => {
-    const invoiceBySale = new Map<string, Invoice>();
+    const invoiceBySale = new Map<number, Invoice>();
     for (const invoice of this.billingService.invoices()) {
       if (invoice.saleId) invoiceBySale.set(invoice.saleId, invoice);
     }

@@ -5,7 +5,7 @@ export type SaleStatus = 'completada' | 'anulada';
 
 export interface SaleLineItem {
   /** Vacío en las líneas de concepto libre (sin producto). */
-  productId: string;
+  productId: number;
   productName: string;
   quantity: number;
   unitPrice: number;
@@ -13,7 +13,7 @@ export interface SaleLineItem {
 }
 
 export interface Sale {
-  id: string;
+  id: number;
   folio: string;
   date: string;
   /** `null` = consumidor final. */

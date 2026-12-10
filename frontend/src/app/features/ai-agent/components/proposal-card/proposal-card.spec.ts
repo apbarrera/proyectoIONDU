@@ -6,7 +6,7 @@ import { ProposalCard } from './proposal-card';
 import { AiInteraction } from '../../models/ai-message.model';
 
 const INTERACTION: AiInteraction = {
-  id: '12',
+  id: 12,
   userId: 'user-test',
   userName: 'Usuario de prueba',
   timestamp: new Date(0).toISOString(),
@@ -14,7 +14,7 @@ const INTERACTION: AiInteraction = {
   instruction: 'Gasté $25 en empaques',
   interpretedData: 'Gasto de $25.00 en «Empaque».',
   proposal: {
-    id: '12',
+    id: 12,
     type: 'expense',
     summary: 'Gasto de $25.00 en «Empaque».',
     expense: {
@@ -78,9 +78,9 @@ describe('ProposalCard', () => {
   it('en inventario corrige la cantidad', () => {
     fixture.componentRef.setInput('interaction', {
       ...INTERACTION,
-      id: '22',
+      id: 22,
       proposal: {
-        id: '22',
+        id: 22,
         type: 'inventory',
         summary: 'Entrada de 20 UNIDAD de Croissant.',
         inventory: {

@@ -1,7 +1,7 @@
 export type ProductType = 'venta' | 'insumo' | 'ambos';
 
 export interface Product {
-  id: string;
+  id: number;
   sku: string;
   name: string;
   description?: string | null;

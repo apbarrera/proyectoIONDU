@@ -46,8 +46,8 @@ describe('DashboardService', () => {
     });
 
     expect(summary.profit).toBe(1330.8);
-    expect(summary.topProducts[0].productId).toBe('1');
-    expect(summary.inventory.lowStockProducts[0].productId).toBe('5');
+    expect(summary.topProducts[0].productId).toBe(1);
+    expect(summary.inventory.lowStockProducts[0].productId).toBe(5);
   });
 
   it('las recomendaciones salen de los indicadores reales', () => {
@@ -58,7 +58,7 @@ describe('DashboardService', () => {
       profit: -50,
       inventory: {
         ...EMPTY_DASHBOARD_SUMMARY.inventory,
-        lowStockProducts: [{ productId: '5', name: 'Agua', unit: 'UNIDAD', currentStock: 0, minStock: 12 }],
+        lowStockProducts: [{ productId: 5, name: 'Agua', unit: 'UNIDAD', currentStock: 0, minStock: 12 }],
       },
     };
     const lastMonth = { ...EMPTY_DASHBOARD_SUMMARY, income: 500, expenses: 100 };

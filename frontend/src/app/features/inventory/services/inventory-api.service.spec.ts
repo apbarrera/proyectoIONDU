@@ -38,7 +38,7 @@ describe('Inventario conectado a la API', () => {
       .flush({ items: [movementDto()], total: 1, page: 1, pageSize: 100 });
 
     expect(service.movements()[0]).toEqual(
-      expect.objectContaining({ id: '31', productId: '5', reference: 'Merma', quantity: -2.5 }),
+      expect.objectContaining({ id: 31, productId: 5, reference: 'Merma', quantity: -2.5 }),
     );
   });
 
@@ -76,7 +76,7 @@ describe('Inventario conectado a la API', () => {
     const products = TestBed.inject(ProductsService);
     const refresh = vi.spyOn(products, 'refresh').mockImplementation(() => undefined);
 
-    service.createAdjustment('5', 7, ' Conteo ').subscribe();
+    service.createAdjustment(5, 7, ' Conteo ').subscribe();
     const req = httpMock.expectOne('/api/inventory/adjustments');
     expect(req.request.body).toEqual({ productId: 5, newStock: 7, reason: 'Conteo' });
     req.flush({
@@ -92,6 +92,6 @@ describe('Inventario conectado a la API', () => {
     });
 
     expect(refresh).toHaveBeenCalled();
-    expect(service.adjustments()[0].id).toBe('32');
+    expect(service.adjustments()[0].id).toBe(32);
   });
 });

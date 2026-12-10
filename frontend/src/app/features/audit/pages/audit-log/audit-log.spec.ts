@@ -40,7 +40,7 @@ describe('AuditLog', () => {
     expect(request.request.params.get('page')).toBe('1');
     request.flush({ items: [ENTRY], total: 1, page: 1, pageSize: 100 });
 
-    expect(component.auditService.entries()[0].id).toBe('7');
+    expect(component.auditService.entries()[0].id).toBe(7);
     expect(component.auditService.hasMore()).toBe(false);
   });
 
@@ -66,6 +66,6 @@ describe('AuditLog', () => {
     expect(request.request.params.get('page')).toBe('2');
     request.flush({ items: [{ ...ENTRY, id: 8 }], total: 2, page: 2, pageSize: 1 });
 
-    expect(component.auditService.entries().map((e) => e.id)).toEqual(['7', '8']);
+    expect(component.auditService.entries().map((e) => e.id)).toEqual([7, 8]);
   });
 });

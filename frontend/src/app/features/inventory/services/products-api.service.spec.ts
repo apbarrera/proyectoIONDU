@@ -106,7 +106,7 @@ describe('ProductsApiService', () => {
 
     expect(resultado).toEqual([
       {
-        id: '12',
+        id: 12,
         sku: 'CAF-250',
         name: 'Cafe molido',
         description: null,
@@ -228,7 +228,7 @@ describe('ProductsApiService', () => {
 
     let resultado: unknown;
 
-    service.updateProduct('12', input).subscribe((item) => (resultado = item));
+    service.updateProduct(12, input).subscribe((item) => (resultado = item));
 
     const request = httpMock.expectOne(`${baseUrl}/products/12`);
     expect(request.request.method).toBe('PATCH');

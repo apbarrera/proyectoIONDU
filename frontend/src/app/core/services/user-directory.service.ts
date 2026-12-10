@@ -94,7 +94,7 @@ export class UserDirectoryService {
       email: dto.email,
       fullName: dto.fullName,
       role: dto.role,
-      tenantId: String(this.companyContext.selectedCompanyId() ?? ''),
+      tenantId: this.companyContext.selectedCompanyId() ?? 0,
       active: dto.active,
       avatarInitials: initialsFor(dto.fullName),
       createdAt: dto.createdAt,

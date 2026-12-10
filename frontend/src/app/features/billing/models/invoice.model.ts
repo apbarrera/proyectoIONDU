@@ -14,8 +14,8 @@ export interface InvoiceCustomer {
 }
 
 export interface Invoice {
-  id: string;
-  saleId?: string;
+  id: number;
+  saleId?: number;
   numero: string;
   claveAcceso: string | null;
   customer: InvoiceCustomer;

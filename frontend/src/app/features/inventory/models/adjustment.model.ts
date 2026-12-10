@@ -1,6 +1,6 @@
 export interface StockAdjustment {
-  id: string;
-  productId: string;
+  id: number;
+  productId: number;
   productName: string;
   previousStock: number;
   newStock: number;

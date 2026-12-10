@@ -23,7 +23,7 @@ export class FloatingAiPanel {
     this.open.update((v) => !v);
   }
 
-  interactionFor(interactionId: string | undefined) {
+  interactionFor(interactionId: number | undefined) {
     if (!interactionId) return null;
     return this.aiAgent.interactions().find((i) => i.id === interactionId) ?? null;
   }

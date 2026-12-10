@@ -47,7 +47,7 @@ describe('SalesHistory', () => {
 
   it('carga las ventas desde el backend', () => {
     expect(component).toBeTruthy();
-    expect(component.rows().map((row) => row.id)).toEqual(['2', '1']);
+    expect(component.rows().map((row) => row.id)).toEqual([2, 1]);
     expect(component.rows()[0].folio).toBe('000002');
     expect(component.loading()).toBe(false);
   });

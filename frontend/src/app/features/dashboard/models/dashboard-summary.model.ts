@@ -1,5 +1,5 @@
 export interface TopProduct {
-  productId: string;
+  productId: number;
   name: string;
   unitsSold: number;
   /** Subtotal sin IVA de las líneas vendidas. */
@@ -19,7 +19,7 @@ export interface ExpenseByCategory {
 }
 
 export interface LowStockProduct {
-  productId: string;
+  productId: number;
   name: string;
   unit: string;
   currentStock: number;

@@ -45,7 +45,7 @@ export interface NewExpenseInput {
 }
 
 export interface PurchaseItem {
-  productId: string;
+  productId: number;
   quantity: number;
   /** Si viene, actualiza el costo del producto. */
   unitCost?: number | null;
@@ -74,7 +74,7 @@ const FALLBACK_CATEGORY = 'Otros gastos operativos';
 function toExpense(dto: ExpenseDto): Expense {
   const source: ExpenseSourceType = dto.source === 'correo' ? 'email' : 'manual';
   return {
-    id: String(dto.id),
+    id: dto.id,
     date: dto.date,
     categoryId: dto.categoryId,
     category: dto.categoryName,
@@ -160,7 +160,7 @@ export class ExpensesService {
   }
 
   /** Anula el gasto (solo Administrador): queda en el historial como `anulado`, con el motivo. */
-  voidExpense(id: string, reason: string): Observable<Expense> {
+  voidExpense(id: number, reason: string): Observable<Expense> {
     return this.http
       .post<ExpenseDto>(`${this.expensesUrl}/${encodeURIComponent(id)}/void`, { reason: reason.trim() })
       .pipe(
@@ -211,7 +211,7 @@ export class ExpensesService {
               date: input.date,
               receiptNumber: input.receiptNumber?.trim() || null,
               items: (input.items ?? []).map((item) => ({
-                productId: Number(item.productId),
+                productId: item.productId,
                 quantity: item.quantity,
                 unitCost: item.unitCost ?? null,
               })),

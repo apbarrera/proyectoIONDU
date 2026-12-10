@@ -28,7 +28,7 @@ export class AiChat implements OnDestroy {
   #stopTimer: ReturnType<typeof setTimeout> | undefined;
   #discard = false;
 
-  interactionFor(interactionId: string | undefined) {
+  interactionFor(interactionId: number | undefined) {
     if (!interactionId) return null;
     return this.aiAgent.interactions().find((i) => i.id === interactionId) ?? null;
   }

@@ -4,8 +4,8 @@ export type MovementType = 'entrada' | 'salida' | 'ajuste' | 'venta';
 export type BackendMovementType = 'entrada' | 'salida' | 'ajuste' | 'venta';
 
 export interface InventoryMovement {
-  id: string;
-  productId: string;
+  id: number;
+  productId: number;
   productName: string;
   unit?: string;
   type: MovementType;

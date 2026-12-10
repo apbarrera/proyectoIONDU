@@ -20,7 +20,7 @@ interface StockAdjustmentDto {
 }
 
 function toAdjustment(dto: StockAdjustmentDto): StockAdjustment {
-  return { ...dto, id: String(dto.id), productId: String(dto.productId) };
+  return { ...dto };
 }
 
 /** Ajustes al conteo físico (`POST /api/inventory/adjustments`, solo Administrador). */
@@ -58,9 +58,9 @@ export class AdjustmentsService {
   }
 
   /** Fija el stock real del producto. Se envía el stock nuevo, no la diferencia. */
-  createAdjustment(productId: string, newStock: number, reason: string): Observable<StockAdjustment> {
+  createAdjustment(productId: number, newStock: number, reason: string): Observable<StockAdjustment> {
     return this.http
-      .post<StockAdjustmentDto>(this.baseUrl, { productId: Number(productId), newStock, reason: reason.trim() })
+      .post<StockAdjustmentDto>(this.baseUrl, { productId, newStock, reason: reason.trim() })
       .pipe(
         map(toAdjustment),
         tap((adjustment) => {

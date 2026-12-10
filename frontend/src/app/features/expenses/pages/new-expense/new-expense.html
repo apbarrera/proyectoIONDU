@@ -56,8 +56,8 @@
           <li class="new-expense__row">
             <app-form-field label="Producto" required>
               <select
-                [value]="row.productId"
-                (change)="updateRow(row.key, { productId: $any($event.target).value })"
+                [value]="row.productId ?? ''"
+                (change)="updateRow(row.key, { productId: +$any($event.target).value || null })"
               >
                 <option value="" disabled>Elige un producto</option>
                 @for (p of products(); track p.id) {

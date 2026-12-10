@@ -21,8 +21,8 @@ export interface MovementDto {
 
 export function toMovement(dto: MovementDto): InventoryMovement {
   return {
-    id: String(dto.id),
-    productId: String(dto.productId),
+    id: dto.id,
+    productId: dto.productId,
     productName: dto.productName,
     unit: dto.unit,
     type: dto.type,

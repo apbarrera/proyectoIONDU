@@ -22,7 +22,7 @@ export class Adjustments {
   private confirmDialog = inject(ConfirmDialogService);
   private toast = inject(ToastService);
 
-  selectedProductId = signal('');
+  selectedProductId = signal<number | null>(null);
   newStock = signal(0);
   reason = signal('');
 
@@ -47,7 +47,7 @@ export class Adjustments {
     this.adjustmentsService.getAdjustments().subscribe();
   }
 
-  onProductChange(id: string): void {
+  onProductChange(id: number): void {
     this.selectedProductId.set(id);
     this.newStock.set(this.productsService.getProduct(id)?.currentStock ?? 0);
   }

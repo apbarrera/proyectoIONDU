@@ -31,7 +31,7 @@ export class Movements {
   submitting = signal(false);
 
   // Formulario de entrada o salida manual (RF-4.3).
-  productId = signal('');
+  productId = signal<number | null>(null);
   type = signal<'entrada' | 'salida'>('entrada');
   quantity = signal<number | null>(null);
   reason = signal('');
@@ -73,7 +73,7 @@ export class Movements {
     this.submitting.set(true);
     this.movementsService
       .record({
-        productId: Number(product.id),
+        productId: product.id,
         type: this.type(),
         quantity,
         reason: this.reason().trim(),

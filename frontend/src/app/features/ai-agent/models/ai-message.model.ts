@@ -16,7 +16,7 @@ export interface AiMessage {
   attachments?: AiAttachment[];
   timestamp: string;
   /** Propuesta asociada a la respuesta del asistente, si la hay. */
-  interactionId?: string;
+  interactionId?: number;
 }
 
 /** Gasto que propone el agente (lo valida y lo guarda el backend al confirmar). */
@@ -44,7 +44,7 @@ export interface AiInventoryProposal {
 }
 
 export interface AiProposal {
-  id: string;
+  id: number;
   type: AiProposalType;
   summary: string;
   expense?: AiExpenseProposal;
@@ -52,7 +52,7 @@ export interface AiProposal {
 }
 
 export interface AiInteraction {
-  id: string;
+  id: number;
   userId: string;
   userName: string;
   timestamp: string;

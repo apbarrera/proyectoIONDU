@@ -11,7 +11,7 @@
       <select id="mov-product" class="movements__field" [ngModel]="productId()" (ngModelChange)="productId.set($event)">
         <option value="" disabled>Selecciona un producto</option>
         @for (p of productsService.products(); track p.id) {
-          <option [value]="p.id">{{ p.name }} ({{ p.currentStock }} {{ p.unit }})</option>
+          <option [ngValue]="p.id">{{ p.name }} ({{ p.currentStock }} {{ p.unit }})</option>
         }
       </select>
     </div>

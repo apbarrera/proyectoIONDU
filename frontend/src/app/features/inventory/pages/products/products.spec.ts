@@ -20,7 +20,7 @@ describe('Products', () => {
   ];
 
   const producto = (overrides: Partial<Product> = {}): Product => ({
-    id: '12',
+    id: 12,
     sku: 'TEST-001',
     name: 'Producto de prueba',
     description: null,
@@ -53,7 +53,7 @@ describe('Products', () => {
     );
     apiMock.createProduct.mockImplementation((input) =>
       of(producto({
-        id: '20',
+        id: 20,
         sku: input.sku,
         name: input.name,
         description: input.description ?? null,
@@ -128,9 +128,9 @@ describe('Products', () => {
 
   it('filtra los productos del tipo ambos', () => {
     component.products.set([
-      producto({ id: '1', type: 'venta' }),
-      producto({ id: '2', type: 'ambos' }),
-      producto({ id: '3', type: 'insumo', salePrice: null }),
+      producto({ id: 1, type: 'venta' }),
+      producto({ id: 2, type: 'ambos' }),
+      producto({ id: 3, type: 'insumo', salePrice: null }),
     ]);
 
     component.typeFilter.set('ambos');
@@ -169,7 +169,7 @@ describe('Products', () => {
 
   it('edita sin enviar el stock actual y conserva el estado activo', () => {
     const existente = producto({
-      id: '45',
+      id: 45,
       currentStock: 27,
       active: false,
     });
@@ -184,7 +184,7 @@ describe('Products', () => {
     component.save();
 
     expect(apiMock.updateProduct).toHaveBeenCalledWith(
-      '45',
+      45,
       expect.objectContaining({
         name: 'Producto editado',
         active: false,

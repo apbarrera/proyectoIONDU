@@ -5,7 +5,7 @@ export interface User {
   email: string;
   fullName: string;
   role: UserRole;
-  tenantId: string;
+  tenantId: number;
   active: boolean;
   avatarInitials: string;
   createdAt: string;

@@ -35,7 +35,7 @@ describe('UserDirectoryService', () => {
     http.expectOne({ method: 'GET', url: '/api/users' }).flush([ANA]);
 
     const [ana] = service.users();
-    expect(ana).toMatchObject({ id: 'u-1', fullName: 'Ana Torres', tenantId: '7' });
+    expect(ana).toMatchObject({ id: 'u-1', fullName: 'Ana Torres', tenantId: 7 });
     expect(ana.avatarInitials).toBe('AT');
   });
 

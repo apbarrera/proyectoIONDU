@@ -36,8 +36,8 @@ export function invoiceFromDto(
   const errors = dto.messages.filter((m) => m.type === 'ERROR').map((m) => m.message);
 
   return {
-    id: String(dto.id),
-    saleId: String(dto.saleId),
+    id: dto.id,
+    saleId: dto.saleId,
     numero: dto.invoiceNumber,
     claveAcceso: dto.accessKey,
     customer: {

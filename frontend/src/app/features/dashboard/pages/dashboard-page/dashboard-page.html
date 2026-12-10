@@ -55,7 +55,8 @@
     }
     <p class="dashboard-page__recommendations-text">
       Valor del inventario: ${{ summary().inventory.inventoryValue.toFixed(2) }} ·
-      {{ summary().inventory.activeProducts }} productos activos.
+      {{ summary().inventory.activeProducts }}
+      {{ summary().inventory.activeProducts === 1 ? 'producto activo' : 'productos activos' }}.
     </p>
   </app-card>
 

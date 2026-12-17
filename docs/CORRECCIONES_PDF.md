@@ -22,17 +22,15 @@ El documento menciona MySQL en varios lugares aunque el motor es PostgreSQL (Tab
 | Tabla `usuario` | `ENUM('ACTIVO','INACTIVO')` | `TEXT` con `CHECK` o tipo `ENUM` de PostgreSQL |
 | Tabla `empresa` | `JSON` | `JSONB` |
 
-## B. Autenticación: decidir entre Supabase Auth o sistema propio
+## B. Autenticación: propia del backend
 
-El presupuesto usa Supabase Auth, pero el diagrama de login (~l. 2244–2281) y la tabla `usuario` (~l. 2902–2912) usan contraseñas propias con `contrasena_hash` e IDs `INT AUTO_INCREMENT`. Supabase Auth identifica usuarios con **UUID** y guarda sus propias contraseñas.
+Se decidió **no** usar Supabase Auth (`DECISIONES.md` 2.3). El PDF debe describir la autenticación propia:
 
-**Recomendación:** Supabase Auth para la identidad.
-
-- Eliminar `contrasena_hash` de la tabla `usuario` y de la clase `Usuario` (~l. 1609).
-- Reemplazar la tabla `usuario` por `usuario_empresa (id_usuario UUID PK → auth.users.id, id_empresa, id_rol, nombre, estado)`.
-- Rehacer el diagrama de secuencia de CU-01: el frontend autentica contra Supabase Auth, recibe un JWT y el backend lo valida; luego carga el rol y la empresa desde `usuario_empresa`.
-- Quitar `verificarHash()` de la matriz de trazabilidad dinámica (~l. 2602).
-- RNF-06 queda como está en [`REQUISITOS.md`](REQUISITOS.md).
+- Mantener la tabla `usuario`, con `id UUID`, correo único y `password_hash` (argon2id). Agregar `sesion_refresh`.
+- `usuario_empresa (id_usuario, id_empresa, id_rol, nombre_visible, estado)`: un usuario puede tener varias empresas.
+- Diagrama de secuencia de CU-01: el frontend envía correo y contraseña a la API, que verifica el hash y entrega un
+  token de acceso (JWT) y una cookie de renovación; el rol y la empresa salen de `usuario_empresa`.
+- En el presupuesto, reemplazar "Supabase Auth" por autenticación propia.
 
 ## C. Firma electrónica y credenciales (tabla `empresa`)
 
@@ -60,17 +58,17 @@ Rehacer el diagrama y ajustar el texto:
 - Punto 2: "la petición llega por HTTPS al proxy inverso del servidor, que la dirige al contenedor `web`; las rutas `/api` se reenvían al contenedor `api`".
 - Punto 3: los módulos del backend corren en el contenedor `api`.
 - Punto 5: el proceso periódico es el contenedor `worker`.
-- Fuera del VPS quedan: Supabase (PostgreSQL, Auth, Storage), SRI, OpenAI, Resend y el servidor IMAP.
+- Fuera del VPS quedan: Supabase (PostgreSQL y Storage), SRI, el proveedor de IA, el servidor SMTP y el servidor IMAP.
 
 ## G. Requerimientos no funcionales
 
-Reemplazar la tabla por la de [`REQUISITOS.md`](REQUISITOS.md): cambian RNF-03, RNF-06, RNF-14 y RNF-16, y se agregan RNF-21 a RNF-25.
+Reemplazar la tabla por la de [`REQUISITOS.md`](REQUISITOS.md): cambian RNF-03, RNF-06 (hash argon2id propio), RNF-14 y RNF-16, y se agregan RNF-21 a RNF-25.
 
 Además, en la sección 2.3 y 2.4:
 
 - Backend: "Python con **FastAPI**".
 - Agregar "Docker y Docker Compose" a las tecnologías y a las restricciones.
-- "Supabase: base de datos, autenticación y almacenamiento".
+- "Supabase: base de datos y almacenamiento; la autenticación es propia".
 
 ## H. Presupuesto
 

@@ -145,8 +145,8 @@
 - **Frontend:** el token de acceso vive solo en memoria (nunca en `localStorage`); al recargar la página, la sesión
   se recupera con la cookie. El interceptor renueva el token si está por vencer o si recibe `401 TOKEN_EXPIRED` y
   repite la petición una vez; si no puede renovarlo, cierra la sesión y lleva al login.
-- **Pendiente:** limitar intentos por IP en Nginx (hoy el bloqueo es por cuenta), gestión de usuarios desde la
-  aplicación y "olvidé mi contraseña" (requiere enviar correos).
+- **Pendiente:** limitar intentos por IP en Nginx (hoy el bloqueo es por cuenta). La gestión de usuarios (2.30) y la
+  recuperación por correo (2.36) ya están hechas.
 
 ### 2.4 Multi-tenant: filtro por `id_empresa` **y** RLS
 - **Decisión:** todo endpoint y consulta filtra estrictamente por `id_empresa`, y además se activa **Row Level
@@ -191,7 +191,7 @@
 ### 2.8 Configuración solo por variables de entorno
 - Nada escrito en el código. `.env.example` es la plantilla sin secretos; `.env`, `*.p12`, `*.pfx` y `*.zip`
   están en `.gitignore`. Los secretos reales se cargan en el panel del despliegue.
-- La `service_role key` de Supabase solo en el backend, nunca en Angular.
+- Las claves de almacenamiento, IA y correo solo las tiene el backend, nunca Angular.
 
 ### 2.9 Reglas de negocio no negociables
 - La IA nunca crea ni altera ingresos; estos solo entran por facturación electrónica o venta manual.
@@ -240,6 +240,8 @@
   responde, `503`.
 
 ### 2.14 Empresa de la petición: provisional por encabezado
+> **Histórico:** hoy el inicio de sesión es propio (2.3); las menciones a Supabase Auth y `auth.users` ya no aplican.
+
 - **Decisión (25/10/2026):** mientras no exista el login, la dependencia `get_empresa_id` (`app/api/deps.py`) toma la
   empresa del encabezado `X-Empresa-Id`, **solo con `APP_ENV=development`**; en cualquier otro entorno responde 401.
 - **Por qué:** permite construir y probar los módulos con el aislamiento por empresa real, sin esperar a Supabase, y
@@ -322,7 +324,7 @@
   transferencia `20`.
 - **Consecuencia:** el `sku` de los productos se limitó a 25 caracteres en la API (`codigoPrincipal` del XML admite
   25; la columna de la base, 50).
-- Falta: firma XAdES-BES con el `.p12`, y envío y autorización en el SRI.
+- La firma XAdES-BES, el envío y la autorización se implementaron después (2.21 a 2.23).
 
 ### 2.20 RIDE (PDF de la factura)
 - **Decisión (25/10/2026):** `app/sri/ride.py` genera el RIDE con **ReportLab** **leyendo el XML de la factura**, no
@@ -408,15 +410,16 @@
   sirve para consultar (`403 USER_SESSION_REQUIRED`).
 - Métodos de pago: `efectivo`, `tarjeta_debito`, `tarjeta_credito` y `transferencia` (la tarjeta se separa porque
   el SRI distingue débito y crédito). `tipo_origen` es `MANUAL` por ahora.
-- Solo se venden productos activos de tipo `venta` o `ambos`. Las líneas de concepto libre esperan la columna de
-  tarifa de IVA en `detalle_venta`.
+- Solo se venden productos activos de tipo `venta` o `ambos`. Las ventas también admiten líneas de concepto
+  libre con su código de IVA (`API.md`, sección 8).
 
 ### 2.26 Gastos
 - **Decisión (20/11/2026):** las 7 categorías de RF-3.5 se **crean solas** la primera vez que la empresa las pide
   (`origen = PREDEFINIDA`); las del usuario quedan con `origen = USUARIO`. No hace falta un script por empresa.
 - El RUC o la cédula del proveedor se validan con `app/sri/identificacion.py`, igual que los clientes.
 - Registrar o editar un gasto exige **sesión de usuario** (`gasto.id_usuario` es obligatorio). El monto debe ser
-  mayor a 0. **Pendiente con Ariana:** `gasto` no tiene columna de IVA (el frontend envía `ivaAmount`).
+  mayor a 0. El IVA incluido en el total se guarda en `gasto.iva`
+  (`ivaAmount` en la API).
 
 ### 2.27 Inventario: tipos de movimiento y stock resultante
 - **Decisión (20/11/2026):** `movimiento_inventario.cantidad` siempre es positiva (restricción de la base); el
@@ -451,9 +454,9 @@
 - **Decisión (25/11/2026):** el Administrador gestiona los usuarios de **su** empresa desde Configuración > Usuarios
   (`/api/users`): crear, editar nombre y rol, activar o desactivar y restablecer la contraseña. Cada usuario cambia la
   suya en Preferencias (`POST /api/me/password`).
-- **Sin correo, contraseña temporal:** como todavía no se envían correos, al crear o restablecer se genera una
+- **Contraseña temporal:** al crear o restablecer se genera una
   contraseña aleatoria de 16 caracteres que se muestra **una sola vez** al Administrador para que la entregue por un
-  canal privado. Cuando haya correo, se cambia por un enlace de invitación.
+  canal privado. Con SMTP configurado, al crear también se envía un enlace de invitación (2.36).
 - **Una cuenta, varias empresas:** el correo identifica a la persona. Si ya tiene cuenta por otra empresa, solo se le
   agrega la pertenencia y conserva su contraseña. Desactivar quita el acceso a esta empresa, no a la cuenta.
 - **Protecciones:** nadie cambia su propio rol ni se desactiva; la empresa nunca se queda sin un Administrador activo;
@@ -479,8 +482,7 @@
   PostgreSQL exige también la política de lectura. El INSERT del ORM agrega `RETURNING` (o `nextval()` si se le
   quita), así que se usa SQL explícito (ver "Trampas técnicas"). Se detectó probando con el rol real: las pruebas
   automáticas no ejercitan el RLS.
-- **Pendiente:** registrar inicios de sesión y las propuestas confirmadas del agente de IA cuando exista (módulos
-  `auth` e `ia`).
+- **Pendiente:** registrar los inicios de sesión (módulo `auth`). Las acciones del agente de IA ya se registran.
 
 ### 2.32 Agente de IA: el modelo propone, el backend decide
 - **Decisión (26/11/2026):** cliente único compatible con la API de OpenAI (`/v1/chat/completions`). En local se usa
@@ -504,8 +506,8 @@
   el usuario hable de otro, el código exige que el mensaje **mencione** el producto (una palabra clave con sus primeras
   4 letras: "croissants" ↔ "Croissant"); si no, pregunta. Una salida no puede superar el stock y los ajustes por conteo
   solo los propone y confirma un Administrador (RF-4.8). Si el modelo corta el JSON, se reintenta una vez.
-- **Pendiente:** una compra con precio ("compré 10 croissants por $8") hoy propone solo el gasto; proponer gasto y
-  entrada de inventario juntos (RF-6.8) queda para después.
+- **Compra con unidades (RF-6.8):** el agente propone el gasto y la entrada de inventario juntos. Después se sumaron
+  la modificación de gastos y la gestión de productos (`API.md`, sección 15).
 - **Imagen (etapa 3, RF-6.3):** `POST /api/ai/images` con un modelo de visión aparte (`LLM_VISION_MODEL`; en local
   `qwen2.5vl:7b`, unos 6 GB, que Ollama alterna en la GPU con el de texto). La foto se valida con Pillow (formato real,
   tope de píxeles contra "bombas" de descompresión), se gira según el EXIF, se le quitan los metadatos (GPS) y se reduce
@@ -538,7 +540,7 @@
   el rechazo de la venta; de 8 a 19 s por mensaje. Una voz sintética de peor calidad (Piper) se transcribía mal
   ("Gasté" → "Verás") también con el modelo `medium`: el problema era la voz, no el tamaño del modelo, así que se dejó
   `small` (unos 5 s por mensaje en CPU frente a unos 14 s de `medium`). Falta probarlo con voces reales y con ruido.
-- **Etapas:** 1) texto y gastos ✅; 2) inventario ✅; 3) imagen ✅; 4) voz ✅; 5) límites de tokens.
+- **Etapas:** 1) texto y gastos ✅; 2) inventario ✅; 3) imagen ✅; 4) voz ✅; 5) límites de tokens ✅ (2.34).
 - **Largo de los textos (26/11/2026):** ante un saludo, `qwen2.5:7b` repetía la misma frase en `respuesta` hasta los
   800 tokens y el agente contestaba "no disponible". Cada texto libre del esquema lleva un `pattern`
   (`^[^"\\\n\r\t]{0,N}$`): largo máximo y sin comillas ni saltos de línea, porque con `.` el modelo escribía una comilla
@@ -603,21 +605,15 @@
 
 ### 3.1.1 Inventario sin recetas ni fabricación (17 de octubre de 2026)
 - **Decisión:** se retiran del producto las recetas, la fabricación y el tipo "producto compuesto". Los tipos son
-  solo **Producto** e **Insumo**. Las rutas `/inventory/recipes` y `/inventory/production` redirigen a Productos.
+  `venta`, `insumo` o `ambos` (RF-4.1).
 - **Por qué:** los clientes indicaron que no pueden calcular la merma y que no usarán esa función.
-- **Consecuencia:** los movimientos de stock son entrada, salida, ajuste y venta. Si en el futuro se retoma, hay que
+- **Consecuencia:** los movimientos de stock son entrada, salida, ajuste, venta, compra y anulación. Si en el futuro se retoma, hay que
   volver a diseñarlo desde cero; el código anterior solo queda en el historial de git.
 
-### 3.1.2 Alta de productos: código y categoría automáticos, carga masiva
-- **Código:** opcional. Si se deja vacío se genera `PS-###` (producto) o `IN-###` (insumo), siguiendo el último número usado.
-- **Categoría y unidad:** campo de texto con sugerencias (las ya usadas más algunas comunes); se puede escribir una nueva.
-- **Carga masiva:** "+ Nuevo producto" pregunta si es individual o desde un documento. El documento puede ser **CSV** o
-  **Excel (.xlsx)**; hay plantilla descargable con las columnas en orden (Código, Nombre*, Categoría*, Tipo, Unidad,
-  Precio de venta, Costo, Stock actual, Stock mínimo). Se valida fila por fila, se muestra una vista previa y solo se
-  importan las filas válidas (máximo 1000 filas y 2 MB). El CSV acepta coma o punto y coma, y decimales con coma.
-- **Librerías:** `read-excel-file` y `write-excel-file` (versión `universal`, sin Web Workers), cargadas solo al usar la carga masiva.
-- **Pendiente con el backend:** hoy las filas se crean en memoria (*mock*); cuando exista la API, la importación debe
-  hacerse en una sola petición transaccional, filtrada por `id_empresa`.
+### 3.1.2 Alta de productos: código automático
+- **Código:** opcional. Si se deja vacío se genera `P-0001`, `P-0002`… (`IA-0001` si lo crea el agente).
+- Basta nombre y precio para crear un producto.
+- La **carga masiva** desde CSV o Excel se diseñó con datos de ejemplo y **no está en el código actual**.
 
 ### 3.2 Tema claro y oscuro
 - **Decisión:** el tema por defecto **sigue al sistema**; hay un botón en la cabecera para alternar
@@ -745,8 +741,4 @@
 - **Imágenes en GHCR** construidas por GitHub Actions, en lugar de compilar Angular en el VPS (recomendado si el
   servidor del cliente es pequeño).
 - **Redis/Celery** para el worker, solo si el volumen lo justifica.
-- **Tipos de producto:** `simple / insumo / compuesto` (frontend) o `venta / insumo / ambos` (RF-4.1); la tabla
-  `producto` hoy usa `VENTA` por defecto. Hay que elegir uno y usarlo en los tres lados.
-- **Recetas y Producción:** el frontend tiene esas pantallas, pero no están en `REQUISITOS.md` ni tienen tablas.
-  Confirmar con el cliente si entran en el MVP.
 - **Quién crea y administra el proyecto de Supabase** del equipo.

@@ -23,14 +23,14 @@
 | 2 | Servidor (VPS) | VPS con Docker, **proporcionado y administrado por el cliente** | A cargo del cliente | $0 para el proyecto | $0,00 | Sí | Ejecutar los contenedores del frontend, la API y el worker. Mínimo recomendado: 2 vCPU y 4 GB de RAM (Ubuntu 24.04). |
 | 3 | Contenedores | Docker + Docker Compose | Gratis (open source) | $0,00 | $0,00 | Sí | Empaquetar y ejecutar la aplicación de forma idéntica en desarrollo y producción. |
 | 4 | Base de datos | Supabase Pro — PostgreSQL | Mensual | $25,00 | $25,00 | Sí | Usuarios, empresas, ventas, gastos, inventario, configuración y facturas. |
-| 5 | Autenticación | Supabase Auth | Incluido en Supabase | $0 adicional | $0,00 | Sí | Inicio de sesión, sesiones activas y recuperación de contraseña. |
-| 6 | Almacenamiento | Supabase Storage | Incluido / consumo | $0 adicional | $0,00 | Sí | Comprobantes XML, PDF, imágenes y certificados `.p12` cifrados. |
+| 5 | Autenticación | Propia del backend (argon2id + JWT) | Desarrollo propio | $0 | $0,00 | Sí | Inicio de sesión, sesiones activas y recuperación de contraseña. |
+| 6 | Almacenamiento | Supabase Storage (API S3) | Incluido / consumo | $0 adicional | $0,00 | Sí | PDF (RIDE) de las facturas. Los certificados `.p12` van cifrados en la base. |
 | 7 | Integración SRI | Desarrollo propio en Python | Desarrollo propio | $0 | $0,00 | Sí | Generar, firmar, enviar, autorizar y consultar comprobantes electrónicos. |
 | 8 | Firma electrónica | Certificado `.p12` del cliente | Proporcionado por el cliente | $0 para el proyecto | $0,00 | Sí | Firmar los comprobantes antes de enviarlos al SRI. |
 | 9 | IA multimodal | OpenAI API (GPT-4o-mini) | Por consumo | ~$15,00 | $15,00 | Sí | Texto, imágenes y voz para captura inteligente y recomendaciones. Varía según el uso. |
 | 10 | Correos | Resend Pro + lectura IMAP (backend) | Mensual + desarrollo propio | $20,00 | $20,00 | Sí | Correos transaccionales y lectura automática de facturas recibidas. |
-| 11 | Procesos programados | Contenedor `worker` (misma imagen que la API) | Incluido en el VPS | $0,00 | $0,00 | Sí | Lectura de correos, reintentos con el SRI y alertas de inventario. |
-| 12 | Monitoreo | Sentry Free | Gratis | $0,00 | $0,00 | Sí | Errores del frontend y backend. |
+| 11 | Procesos programados | Contenedor `worker` (misma imagen que la API) | Incluido en el VPS | $0,00 | $0,00 | Sí | Lectura de correos y envíos al SRI con reintentos. |
+| 12 | Monitoreo | Sentry Free | Gratis | $0,00 | $0,00 | Sí | Errores del frontend y backend (previsto; todavía no integrado). |
 | 13 | Repositorio | GitHub Free | Gratis | $0,00 | $0,00 | Sí | Código fuente y control de versiones. |
 | 14 | CI/CD | GitHub Actions | Incluido | $0,00 | $0,00 | Opcional | Pruebas y construcción de imágenes Docker. |
 | 15 | Registro de imágenes | GitHub Container Registry (GHCR) | Incluido | $0,00 | $0,00 | Opcional | Guardar las imágenes para que el VPS solo las descargue. |

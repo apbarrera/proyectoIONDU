@@ -10,7 +10,7 @@
   el estilo del frontend (`camelCase`); la base de datos sigue en español y el backend traduce.
 - **Empresa (multi-tenant):** cada petición trabaja solo con los datos de la empresa del usuario. Nunca se envía
   `id_empresa` en el cuerpo ni en la ruta.
-  - **Con sesión:** encabezado `Authorization: Bearer <token>` (el `access_token` de Supabase Auth). La empresa y
+  - **Con sesión:** encabezado `Authorization: Bearer <token>` (el `accessToken` que entrega el inicio de sesión, sección 5). La empresa y
     el rol salen de las pertenencias del usuario (tabla `usuario_empresa`). Un usuario **puede pertenecer a varias
     empresas**: si tiene una sola, se usa esa; si tiene varias, el frontend envía también `X-Empresa-Id` con la
     elegida, y el backend comprueba que el usuario pertenezca a ella. Ver sección 5.
@@ -18,7 +18,7 @@
     login. En cualquier otro entorno se responde `401`.
   - **Usuario demo, solo desarrollo:** además de `X-Empresa-Id`, el encabezado `X-Usuario-Id: <uuid>` actúa como
     ese usuario con su pertenencia real (rol y nombre), así se pueden registrar ventas, gastos y movimientos desde
-    Swagger sin Supabase. `backend/scripts/cargar_datos_demo.py` crea el Administrador
+    Swagger sin iniciar sesión. `backend/scripts/cargar_datos_demo.py` crea el Administrador
     `11111111-1111-1111-1111-111111111111` y el Operativo `22222222-2222-2222-2222-222222222222`. En producción se ignora.
 - **IDs:** números enteros (`"id": 12`). *En el frontend hoy son texto (`id: string`); hay que cambiarlos a `number`.*
 - **Montos y cantidades:** números con hasta 2 decimales (`"salePrice": 2.5`).
@@ -92,7 +92,7 @@ Todo error responde con la misma forma, para que el frontend lo muestre sin caso
 | `description` | string \| null | `descripcion` | Opcional |
 | `categoryId` | number | `id_categoria_producto` | Obligatorio; debe ser una categoría de la misma empresa |
 | `categoryName` | string | `categoria_producto.nombre` | Solo lectura, para mostrar en tablas |
-| `type` | `"venta"` \| `"insumo"` \| `"ambos"` | `tipo` | ⏳ Provisional (RF-4.1); por defecto `"venta"` |
+| `type` | `"venta"` \| `"insumo"` \| `"ambos"` | `tipo` | RF-4.1; por defecto `"venta"` |
 | `unit` | string (1–20) | `unidad_medida` | Por defecto `"UNIDAD"` |
 | `salePrice` | number ≥ 0 | `precio_venta` | Por defecto 0 (un insumo que no se vende queda en 0) |
 | `cost` | number ≥ 0 | `precio_compra` | Por defecto 0 |
@@ -425,37 +425,10 @@ movimiento de inventario de tipo `anulacion`, y deja de contar en el dashboard. 
 | `409 SALE_ALREADY_VOIDED` | Ya estaba anulada |
 | `422` | Motivo vacío |
 
-## 9. Cambios que implica en el frontend
+## 9. Estado en el frontend
 
-1. `Product.id`: de `string` a `number`.
-2. `category` (texto libre) pasa a ser `categoryId` (elegir de `GET /api/product-categories`) y `categoryName` (para mostrar).
-3. `type`: valores según la decisión pendiente (hoy el frontend usa `simple`, `insumo`, `compuesto`).
-4. Campos nuevos: `description`, `appliesVat`, `lowStock`.
-5. El formulario de edición no debe cambiar `currentStock`; eso se hace desde Ajustes o Movimientos.
-6. En `ProductsService`, reemplazar `simulateRequest(...)` por `HttpClient` contra estas rutas.
-7. Login: `AuthService.login` usa Supabase Auth (`signInWithPassword`), luego `GET /api/me/companies` (selector
-   si hay varias empresas) y `GET /api/me` para obtener el `User` (mismos campos). `User.tenantId` pasa de
-   `string` a `number`. Ver el flujo en la sección 5.
-8. Un interceptor HTTP agrega `Authorization: Bearer <access_token>` (y `X-Empresa-Id` si el usuario eligió
-   empresa) a toda petición a `/api/...`, y maneja `TOKEN_EXPIRED`, `NO_COMPANY`, `COMPANY_SELECTION_REQUIRED` y
-   `COMPANY_ACCESS_DENIED` (sección 5).
-9. El `sku` admite máximo 25 caracteres (sección 4).
-10. Nueva venta: al escribir la cédula o el RUC, `GET /api/customers/lookup` autocompleta el cliente; si no existe,
-    `POST /api/customers` lo crea. El consumidor final debe ser `9999999999999` (13 nueves), no `9999999999`.
-11. `SalesService.createSale` envía `customerId` (no el nombre), `items` con `productId` y `quantity` (sin precio)
-    y `paymentMethod` con tarjeta separada en `tarjeta_debito` / `tarjeta_credito` (sección 8).
-
-**Estado de estos cambios en el frontend (24/11/2026):** ✅ los puntos 6 a 8 (login, interceptor y productos),
-10 y 11, y todas las secciones de este contrato que tienen backend (ventas, facturas y RIDE, clientes, gastos,
-categorías de gasto, proveedores, inventario, dashboard y empresa con su configuración y firma). Siguen pendientes
-los puntos 2 a 5 (`categoryId`, tipos de producto, campos nuevos y bloqueo de
-`currentStock`): los IDs ya son `number` en todo el frontend (09/12/2026). Sin conectar, por falta de backend:
-usuarios, auditoría, lectura de correo, agente de IA y recetas y producción. Detalle por módulo en
+El frontend ya consume este contrato en todos los módulos (10/12/2026). Detalle por módulo en
 [`ESTADO.md`](ESTADO.md), sección "Frontend: conexión con la API".
-
-**Pendiente del backend** detectado al conectar la facturación: `Sale` no trae el estado de su factura ni
-`createdBy`, no hay `GET` de facturas y una factura rechazada no se puede reintentar (`409`). Lista completa en
-`ESTADO.md`, sección 2.G.
 
 ## 10. Empresa y configuración de facturación
 
@@ -703,7 +676,8 @@ contraseña). Nunca se guardan contraseñas ni el contenido del `.p12`.
 Cualquier usuario de la empresa lo usa. **El modelo solo propone**: el backend valida su respuesta, guarda la
 propuesta y la ejecuta únicamente cuando alguien la confirma (`DECISIONES.md` 2.32). Entiende **texto**, **fotos**
 (facturas, tickets y guías) y **mensajes de voz**, y propone **gastos** y **movimientos de inventario** (entrada,
-salida y ajuste por conteo, este último solo del Administrador); los límites de tokens llegan en la siguiente etapa.
+salida y ajuste por conteo, este último solo del Administrador). Cada empresa puede fijar un límite mensual de tokens
+(sección 16).
 
 | Estado | Método y ruta | Qué hace | Respuesta |
 |---|---|---|---|
@@ -769,8 +743,25 @@ Propuesta de inventario (`proposal.type = "inventory"`):
 | 503 | `AI_VOICE_NOT_CONFIGURED` | Se envió un audio y falta `STT_BASE_URL` |
 | 422 | `INVALID_AUDIO` | El archivo no es un audio válido (o es demasiado corto) |
 | 422 | `AUDIO_TOO_LARGE` | El audio pesa más de 5 MB |
+| 429 | `AI_TOKEN_LIMIT_REACHED` | La empresa alcanzó su límite mensual de tokens |
 | 503 | `AI_UNAVAILABLE` | El modelo no respondió o respondió con un formato inválido |
 | 404 | `AI_ACTION_NOT_FOUND` | La propuesta no existe o es de otra empresa |
 | 409 | `AI_ACTION_RESOLVED` | La propuesta ya fue confirmada o cancelada |
 | 403 | `ADMIN_REQUIRED` | Un Operativo intenta confirmar un ajuste por conteo |
 
+## 16. Otros endpoints
+
+| Estado | Método y ruta | Quién | Qué hace |
+|---|---|---|---|
+| ✅ | `GET /api/health` | Público | Responde `200` si el proceso vive: `status`, `env`, `timezone`, `time` y `database` (`ok`, `error`, `not_configured`) |
+| ✅ | `POST /api/auth/password-reset` | Público | Cuerpo `{ "email" }`. Envía un enlace de un solo uso; responde `202` igual exista o no el correo. Sin SMTP: `503 EMAIL_NOT_CONFIGURED` |
+| ✅ | `POST /api/auth/password-reset/confirm` | Público | Cuerpo `{ "token", "newPassword" }`. Cambia la contraseña y cierra las sesiones (`204`) |
+| ✅ | `GET`, `PUT`, `DELETE /api/company/email-inbox` | Administrador | Cuenta IMAP de la empresa: `server`, `port`, `security` (`ssl`, `starttls`, `ninguna`), `username`, `password` (nunca se devuelve), `folder`, `enabled` |
+| ✅ | `POST /api/company/email-inbox/test` | Administrador | Prueba la conexión sin guardar: `{ "ok", "message" }` |
+| ✅ | `GET /api/expense-drafts?status=` | Usuario de la empresa | Borradores leídos del correo (`pendiente` por defecto, `convertido`, `descartado`) |
+| ✅ | `POST /api/expense-drafts/{id}/confirm` | Usuario de la empresa | Crea el gasto. Cuerpo: `categoryId` y, opcionales, `total`, `description`, `paymentMethod` |
+| ✅ | `POST /api/expense-drafts/{id}/discard` | Usuario de la empresa | Descarta el borrador (`204`) |
+| ✅ | `GET /api/ai/usage` | Administrador | Tokens del mes, límite, porcentaje e historial de 6 meses |
+| ✅ | `PUT /api/ai/usage/limit` | Administrador | `{ "monthlyLimit": número \| null }` (`null` quita el límite) |
+| ✅ | `POST /api/recommendations/ai` | Administrador | Análisis del mes con IA: `analysis`, `recommendations`, `generatedAt`, `model`. No cambia datos |
+| ✅ | `GET`, `PUT /api/company/billing-config` | Administrador | Configuración de facturación con nombres en español. El frontend usa `billing-settings` (sección 10) |

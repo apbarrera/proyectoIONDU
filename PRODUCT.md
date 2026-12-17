@@ -20,7 +20,7 @@ Dos diferenciales, ambos centrales: (1) un agente de IA que propone registros pe
 ## Operating Context
 - Facturas electrónicas firmadas con certificado `.p12` del cliente (XAdES-BES), autorizadas por el SRI.
 - Facturas de proveedores leídas por correo (IMAP) que generan borradores de gasto.
-- Despliegue en Docker en un VPS del cliente con Coolify; base de datos PostgreSQL en Supabase; multi-tenant por `id_empresa`.
+- Despliegue en Docker en un VPS del cliente con Coolify; base de datos PostgreSQL (Supabase previsto para producción); multi-tenant por `id_empresa`.
 - Equipos compartidos: al cerrar sesión se limpia todo el almacenamiento local y la caché del service worker.
 
 ## Capabilities and Constraints
@@ -28,7 +28,7 @@ Dos diferenciales, ambos centrales: (1) un agente de IA que propone registros pe
 - La IA nunca crea ni altera ingresos; toda acción sobre inventario o gastos exige confirmación explícita (Confirmar, Corregir, Cancelar).
 - Dashboard solo para `Administrador`.
 - Todas las peticiones HTTP usan rutas relativas `/api/...`.
-- Hoy el frontend usa datos de ejemplo (*mock*); el backend es un esqueleto sin lógica de negocio.
+- El frontend consume la API real; el inicio de sesión es propio. La facturación se demuestra con un SRI simulado hasta contar con el certificado `.p12` del cliente.
 - Terminología: Administrador, Usuario operativo, venta, gasto, factura autorizada / en proceso / rechazada / sin factura.
 
 ## Brand Commitments
@@ -38,7 +38,7 @@ Dos diferenciales, ambos centrales: (1) un agente de IA que propone registros pe
 
 ## Evidence on Hand
 - `docs/REQUISITOS.md`, `docs/DECISIONES.md`, `docs/ESTADO.md`, `docs/PRESUPUESTO.md`, `docs/DESPLIEGUE.md` y el PDF del proyecto.
-- Usuarios de prueba: `admin@iondu.demo` y `operador@iondu.demo`.
+- Usuarios de demostración (datos demo): `admin@demo.iondu.ec` y `operador@demo.iondu.ec`.
 - No hay clientes reales, testimonios ni métricas de uso; no inventarlos.
 
 ## Product Principles

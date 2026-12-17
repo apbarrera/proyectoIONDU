@@ -17,11 +17,11 @@ IONDU es una aplicación web progresiva (PWA) para PyMEs ecuatorianas, bajo arqu
 | Frontend | Angular (PWA). |
 | Backend | Python con **FastAPI** **[CAMBIO: el PDF solo decía "Python"]**. |
 | Base de datos | PostgreSQL administrado mediante Supabase. |
-| Autenticación | Supabase Auth **[CAMBIO: el PDF mezclaba Supabase Auth con una tabla `usuario` propia con contraseñas]**. |
+| Autenticación | Propia del backend (argon2id y JWT) **[CAMBIO: el PDF mezclaba Supabase Auth con una tabla `usuario` propia; ver `DECISIONES.md` 2.3]**. |
 | Despliegue | Contenedores Docker (`docker-compose.yml`) en un VPS administrado por el cliente **[NUEVO]**. |
 | Facturación electrónica | Integración con los servicios del SRI. |
 | Arquitectura | SaaS Multi-Tenant. |
-| IA | API externa (OpenAI). |
+| IA | Servicio compatible con la API de OpenAI (Ollama en local; proveedor externo en producción). |
 | Versionamiento | Repositorio GitHub. |
 
 ## 2. Requerimientos funcionales
@@ -130,7 +130,7 @@ El MVP se concentra en cinco elementos: facturación electrónica y ventas, cont
 | RNF-03 | Disponibilidad del 99,5 % mensual. | Producto – Disponibilidad | **[CAMBIO]** Medir con un monitor de uptime externo sobre `/api/health` y el healthcheck de los contenedores (antes: "reportes del proveedor cloud"). |
 | RNF-04 | Soportar al menos 100 usuarios concurrentes sin degradación significativa. | Producto – Capacidad | Pruebas de carga con 100 usuarios concurrentes. |
 | RNF-05 | Toda comunicación cliente–servidor usa HTTPS. | Producto – Seguridad | Todo el tráfico usa certificados SSL/TLS válidos (Let's Encrypt en el proxy del VPS). |
-| RNF-06 | Las contraseñas se almacenan con algoritmos de hash seguros. | Producto – Seguridad | **[CAMBIO]** Las gestiona Supabase Auth; verificar que IONDU no almacene contraseñas propias. |
+| RNF-06 | Las contraseñas se almacenan con algoritmos de hash seguros. | Producto – Seguridad | **[CAMBIO]** Verificar que la tabla `usuario` solo guarda el hash argon2id. |
 | RNF-07 | Copias de seguridad automáticas diarias. | Producto – Confiabilidad | Verificar los respaldos de Supabase y hacer una restauración de prueba. |
 | RNF-08 | La aplicación es responsive (computadoras, tablets, teléfonos). | Producto – Usabilidad | Probar en escritorio y móvil sin pérdida de funcionalidad. |
 | RNF-09 | Mantener la integridad de la información en cualquier operación de la IA. | Producto – Integridad | Pruebas donde la IA propone cambios; solo se guardan tras la confirmación. |

@@ -22,10 +22,9 @@ No quedan requisitos funcionales sin implementar según esta revisión.
 - RNF-17, 18 y 19 (SRI y firma): requieren el `.p12` y el RUC habilitado.
 - RNF-05 (HTTPS) y 16 (Docker en el VPS): requieren el VPS y el dominio.
 
-## 4. El documento de requisitos quedó atrás
+## 4. Documento de requisitos
 
-- Restricción "Autenticación" y RNF-06 piden Supabase Auth; el inicio de sesión es propio (`DECISIONES.md` 2.3).
-- Restricción "IA: API externa (OpenAI)": en local se usa Ollama.
+Actualizado el 16/12/2026: la autenticación (restricción y RNF-06) y la IA ya describen lo construido.
 
 ## 5. Orden propuesto
 

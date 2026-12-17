@@ -103,7 +103,7 @@ Configuración → Correo de facturas. El worker lo revisa cada 5 minutos.
 Cifra los certificados `.p12` de las empresas y sus contraseñas dentro de la base de datos.
 
 1. Generarla **una vez por ambiente** (staging y producción tienen llaves distintas):
-   `docker compose run --rm api python -m app.core.cifrado` (imprime 44 caracteres en base64).
+   `docker compose -f docker-compose.yml run --rm --no-deps api python -m app.core.cifrado` (imprime 44 caracteres en base64).
 2. Cargarla en las variables de entorno del despliegue (Coolify: **Environment Variables**).
 3. **Respaldarla en un gestor de contraseñas fuera del servidor.** Si se pierde, los certificados guardados no se
    pueden recuperar y cada empresa tendría que volver a subir su `.p12`.

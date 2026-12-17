@@ -1,3 +1,7 @@
+> ⚠️ **Documento histórico.** Recoge auditorías de octubre y noviembre de 2026 y no describe el estado actual
+> (menciona Supabase Auth y cifras antiguas de tablas y pruebas). La autenticación es propia (`DECISIONES.md` 2.3)
+> y el esquema vigente sale de las migraciones de `backend/alembic/versions/`.
+
 # Matriz maestra de base de datos — IONDU
 
 **Proyecto:** IONDU – Sistema Inteligente de Gestión Financiera para PyMEs

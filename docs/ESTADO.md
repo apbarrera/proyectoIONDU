@@ -38,7 +38,7 @@
 - En una transacción: venta, líneas, **descuento de stock** con la fila del producto bloqueada (dos ventas
   simultáneas no lo dejan en negativo) y **movimiento de inventario** `VENTA`. Precio e IVA salen del producto y
   los totales del módulo del SRI (`DECISIONES.md` 2.25).
-- Falta (fase 2): emitir la factura de la venta, que requiere cambios en `factura` (sección 2.F).
+- La factura de la venta se emite desde la propia venta (`POST /api/sales/{id}/invoice`).
 
 ### Backend: clientes
 - `GET/POST /api/customers`, `GET/PATCH /api/customers/{id}` y `GET /api/customers/lookup` (autocompletar en la
@@ -79,8 +79,8 @@
 - El login es propio (ver arriba); el estado de cada módulo del frontend está en "Frontend: conexión con la API".
 
 ### Base de datos (Ariana)
-- **Modelos de las 17 tablas** en `backend/app/models/` con el esquema corregido: `usuario_empresa` con UUID de
-  Supabase y varias empresas por usuario, `timestamptz`, `activo` y `UNIQUE` en producto, claves foráneas por
+- **Modelos SQLAlchemy** en `backend/app/models/` (24 tablas): `usuario` propia y `usuario_empresa` con varias
+  empresas por usuario, `timestamptz`, `activo` y `UNIQUE` en producto, claves foráneas por
   `(id_empresa, …)` para que la base impida mezclar datos entre empresas, campos anti-duplicados en `gasto`.
 - Migraciones Alembic encadenadas desde el esquema inicial: `alembic upgrade head` deja la base completa.
 - Auditoría de seguridad de la base (RLS, roles, permisos) y sus pendientes en [`SEGURIDAD_BD.md`](SEGURIDAD_BD.md).
@@ -97,14 +97,14 @@
 - **Ventas y facturación unidas:** un solo módulo. Cada venta nueva lleva el interruptor "Emitir factura electrónica" **activado por defecto**; el historial muestra el estado de la factura (Autorizada, En proceso, Rechazada o Sin factura) con filtros, y el detalle permite emitir o reintentar (corrigiendo la cédula o el RUC). Las rutas antiguas `/billing/*` redirigen a Ventas.
 - **Accesibilidad:** auditadas con Lighthouse 19 pantallas en escritorio, en tema claro y oscuro, y las principales en móvil: **100 en todas**. Incluye etiquetas vinculadas a sus campos, contraste, orden de encabezados, modales con foco atrapado y filas de tabla operables con teclado.
 - **Móvil:** probado a 320, 390 y 768 px sin desborde horizontal. Las tablas se ven como tarjetas, y el menú lateral es un cajón que, cerrado, no recibe foco y se cierra con Escape.
-- **Productos:** "+ Nuevo producto" ofrece agregar uno solo o cargar un documento (CSV o Excel) con plantilla descargable, vista previa y validación por fila. El código se genera solo y la categoría y unidad ofrecen sugerencias o texto libre. Se quitaron recetas y fabricación (ver `DECISIONES.md` 3.1.1).
+- **Productos:** se crean uno a uno (basta nombre y precio) y el código se genera solo. Se quitaron recetas, producción y la carga desde documento (ver `DECISIONES.md` 3.1.1).
 - **Ventanas flotantes:** ya no se cierran si el clic empieza dentro y termina afuera.
 - **Cierre de sesión:** limpia `localStorage`, `sessionStorage` y la caché del service worker (regla de `CLAUDE.md`).
 - 215 pruebas del frontend.
 
 ### Frontend: conexión con la API
 
-Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/api/...`; uno "simulado" usa `simulateRequest` con datos de `src/app/mocks/`.
+Todos los módulos usan `HttpClient` contra `/api/...`; no quedan datos de ejemplo.
 
 | Módulo del frontend | Estado | Servicio |
 |---|---|---|
@@ -116,16 +116,15 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 | Gastos, categorías de gasto y proveedores | Real | `ExpensesService`, `SuppliersApiService` |
 | Movimientos (con entradas y salidas manuales), ajustes y alertas de inventario | Real | `MovementsService`, `AdjustmentsService`, `ProductsService` (caché de `/api/products`) |
 | Dashboard | Real | `DashboardService` (`GET /api/dashboard`) |
-| Recomendaciones | Real, por reglas sobre el dashboard (no es IA) | `RecommendationsService` |
+| Recomendaciones | Real: alertas por reglas y análisis con IA a demanda | `RecommendationsService` |
 | Empresa, configuración de facturación y firma electrónica | Real | `TenantService` |
 | Bandeja de gastos por correo y buzón | Real: el worker lee por IMAP y el usuario confirma o descarta cada borrador; el Administrador configura el buzón en Configuración → Correo de facturas | `ExpenseInboxService` (`/api/expense-drafts`, `/api/company/email-inbox`) |
-| Recetas y producción | Simulado (sin backend ni requisito); solo mueve el stock en memoria | `RecipesService`, `ProductionService` |
 | Usuarios (gestión) y cambio de contraseña | Real | `UserDirectoryService`, `AuthService.changePassword` |
 | Auditoría | Real: la escribe el backend, solo el Administrador la ve | `AuditService` (`GET /api/audit`) |
 | Agente de IA | Real para texto, fotos de facturas, tickets y guías, y mensajes de voz: gastos y movimientos de inventario (Ollama y Whisper en local, `DECISIONES.md` 2.32). Límite mensual de tokens por empresa en Configuración → IA | `AiAgentService` (`/api/ai`) |
 
 **Ventas, clientes y facturas (commits `6d5219a` y `1f143a0`):**
-- `SalesService`: `GET /api/sales` (todas las páginas de 100 en 100) y `POST /api/sales`. Envía `customerId`, `items` con `productId` y `quantity` (sin precio ni IVA: los calcula el backend) y `paymentMethod`. El método de pago `tarjeta` se separó en `tarjeta_debito` y `tarjeta_credito`.
+- `SalesService`: `GET /api/sales` (paginado en el servidor) y `POST /api/sales`. Envía `customerId`, `items` y `paymentMethod`; en las líneas de producto el precio y el IVA los calcula el backend. El método de pago `tarjeta` se separó en `tarjeta_debito` y `tarjeta_credito`.
 - `CustomersApiService`: `lookup`, `create` y `findOrCreate`. En Nueva venta, al escribir una cédula o RUC completo se autocompleta el cliente; si no existe, se pide el nombre y se crea al confirmar. El consumidor final es `9999999999999` (13 nueves) y no se guarda como cliente (`customerId: null`).
 - `BillingService`: `POST /api/sales/{id}/invoice` y `GET /api/sales/{id}/invoice/ride`. Se eliminaron `BillingAdapterService` y `billing.mock.ts`. Estados del backend → frontend: `por_enviar` → Procesando, `por_autorizar` → Pendiente.
 - Nueva venta toma los productos de `ProductsApiService`, no del `ProductsService` simulado.
@@ -133,9 +132,9 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 - Pruebas nuevas o reescritas: `sales.service.spec.ts`, `customers-api.service.spec.ts`, `new-sale.spec.ts`, `sales-history.spec.ts`.
 
 **Inventario, gastos, dashboard y empresa (24/11/2026):**
-- `core/utils/pagination.util.ts` (`fetchAllPages`): junta todas las páginas de 100 en 100; lo usan movimientos y gastos.
+- Los catálogos, movimientos, ventas y gastos se paginan en el servidor (10/12/2026).
 - **Inventario.** `ProductsService` ya no tiene datos de ejemplo: es una caché de `/api/products` y cada pantalla llama a `refresh()` al abrirse. `MovementsService` lee `GET /api/inventory/movements` y registra entradas y salidas (`POST`); la pantalla Movimientos tiene un formulario nuevo para eso (RF-4.3). `AdjustmentsService` envía el stock real a `POST /api/inventory/adjustments` (solo Administrador) y arma su historial con los movimientos de tipo `ajuste` (stock anterior = resultante − cantidad). El backend usa `reason`; el frontend lo muestra como `reference`.
-- **Gastos.** El backend guarda solo el `total` (no separa el IVA ni la observación), así que el formulario pide el total con IVA. Las categorías vienen de `/api/expense-categories` (7 predefinidas). El proveedor es opcional: con RUC o cédula se busca o crea (`SuppliersApiService`) y se autocompleta el nombre. Se agregó el número de comprobante. El método de pago `tarjeta` se separó en débito y crédito. Una categoría que no existe (por ejemplo las del agente de IA) va a "Otros gastos operativos".
+- **Gastos.** El formulario pide el total con IVA; la parte que es IVA va aparte en `ivaAmount`. Las categorías vienen de `/api/expense-categories` (7 predefinidas). El proveedor es opcional: con RUC o cédula se busca o crea (`SuppliersApiService`) y se autocompleta el nombre. Se agregó el número de comprobante. El método de pago `tarjeta` se separó en débito y crédito. Una categoría que no existe (por ejemplo las del agente de IA) va a "Otros gastos operativos".
 - **Dashboard.** `DashboardService.summary(range)` es ahora un `Observable` de `GET /api/dashboard?from&to`; el cálculo en el navegador se eliminó. Se agregaron tarjetas de gastos por categoría y valor del inventario; el stock bajo sale del backend. Se corrigió `date-range.util.ts`: usaba `toISOString()` (UTC) y en Ecuador cambiaba de día a las 19:00, lo que enviaba un rango equivocado al backend.
 - **Recomendaciones.** Mismas reglas que antes, pero sobre los indicadores reales de este mes y el anterior (dos consultas al dashboard). Como el dashboard es solo del Administrador, un Operativo ve el error 403.
 - **Empresa.** `TenantService` usa `GET/PUT /api/company`, `PUT /api/company/billing-settings` y `PUT /api/company/certificate` (multipart). La pantalla Empresa ahora tiene datos generales (el RUC es de solo lectura), configuración de facturación (ambiente, establecimiento, punto de emisión, RIMPE, contabilidad, contribuyente especial) y la subida de la firma `.p12` con el estado de vencimiento. Se quitó el teléfono: el backend no lo guarda. El IVA que se muestra en Nueva venta es una constante (`TenantService.ivaRate = 0.15`, solo estimado).
@@ -149,7 +148,7 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 - **Clientes** (`/sales/customers`): listar, crear y editar con `GET/POST/PATCH /api/customers`.
 - El Operativo ya no ve en el menú Dashboard, Recomendaciones ni Ajustes de inventario, y esas rutas tienen `roleGuard`.
 
-**Verificación:** `tsc --noEmit` (app y pruebas) y `ngc --noEmit` (plantillas) pasan sin errores. **Las pruebas con `ng test` no se corrieron**: Angular CLI exige Node 22.22.3, 24.15 o 26 y la computadora usada tenía 24.8.0. Correr `npx ng test --no-watch` en `frontend/` antes de confiar en estos cambios y revisar el CI. Tampoco se probó la interfaz en el navegador contra un backend real.
+**Verificación:** la última revisión completa (10/12/2026) está en el encabezado de este documento.
 
 ### Documentación
 - Requerimientos y presupuesto corregidos en Markdown (el presupuesto baja de $96,93 a $60,93 al mes).
@@ -166,15 +165,14 @@ Estado por módulo (24/11/2026). Un servicio "real" usa `HttpClient` contra `/ap
 | 1. Usuarios, roles y empresa | Inicio de sesión propio, gestión de usuarios, varias empresas por usuario, auditoría, **recuperación de contraseña e invitaciones por correo** (Mailpit en local) | Elegir el proveedor de correo de producción |
 | 2. Facturación y ventas | Ventas, clientes, emisión (XML, firma XAdES-BES, worker, RIDE en S3), reintentos, anulación. **SRI simulado** para demostración (`DECISIONES.md` 2.33) | Prueba real con el SRI de pruebas (requiere `.p12` y RUC habilitado) |
 | 3. Gastos | Categorías, proveedores, registrar, filtrar, editar y anular. **Compra que suma inventario** (RF-4.4). **Facturas por correo** (IMAP, RF-3.2 y 3.3) | Probar con un correo real |
-| 4. Productos e inventario | Productos, movimientos, ajustes, alertas, historial, compras desde gastos | Recetas y producción (por decidir si entran al MVP) |
+| 4. Productos e inventario | Productos, movimientos, ajustes, alertas, historial, compras desde gastos | — |
 | 5. Dashboard | Indicadores reales, solo Administrador | — |
 | 6. Agente IA | Texto, foto y voz para gastos e inventario, siempre con confirmación. **Límite mensual de tokens** por empresa (RF-6.1, RF-6.14, RNF-12) | Probar con voces reales y con ruido; confirmar el `pattern` del esquema contra OpenAI antes de producción |
 | 7. Recomendaciones | Alertas por reglas y **análisis con IA** a demanda (`DECISIONES.md` 2.35) | — |
 
 ### A. Lo que depende del cliente o del equipo
 1. **Cliente:** certificado `.p12`, RUC habilitado para facturación electrónica, VPS (mínimo 2 vCPU y 4 GB) y dominio.
-2. **Equipo:** decidir si Recetas y Producción entran al MVP (hoy son pantallas simuladas sin requisito).
-3. **Documento:** aplicar [`CORRECCIONES_PDF.md`](CORRECCIONES_PDF.md) al PDF del proyecto.
+2. **Documento:** aplicar [`CORRECCIONES_PDF.md`](CORRECCIONES_PDF.md) al PDF del proyecto.
 
 ### B. Código pendiente
 1. Si el cliente quiere ajustar las instrucciones del agente por empresa (RF-6.12): hoy el prompt base es fijo en `app/ia/agente.py` y la pantalla simulada se quitó.
@@ -213,7 +211,7 @@ La revisión requisito por requisito está en [`AUDITORIA_REQUISITOS.md`](AUDITO
 
 **Probar todo el sistema en local (frontend contra el backend real):**
 1. Node 22.22.3 o superior, 24.15 o superior, o 26 (el Angular CLI no corre con menos). Luego `cd frontend && npm ci && npx ng test --no-watch`.
-2. Con Docker encendido: copiar `.env.example` a `.env` y completar `POSTGRES_PASSWORD`, `APP_ENV=development`, las tres conexiones, `DEV_USER_ID=11111111-1111-1111-1111-111111111111`, `STORAGE_ACCESS_KEY_ID` y `STORAGE_SECRET_ACCESS_KEY` (cualquier valor) y `AUTH_JWT_PRIVATE_KEY` (generarla con `docker compose run --rm --no-deps api python -m scripts.generar_llave_jwt`). Luego `docker compose up --build -d`.
+2. Con Docker encendido: copiar `.env.example` a `.env` y completar `POSTGRES_PASSWORD`, `APP_ENV=development`, las cuatro conexiones, `DEV_USER_ID=11111111-1111-1111-1111-111111111111`, `STORAGE_ACCESS_KEY_ID` y `STORAGE_SECRET_ACCESS_KEY` (cualquier valor) y `AUTH_JWT_PRIVATE_KEY` (generarla con `docker compose run --rm --no-deps api python -m scripts.generar_llave_jwt`). Luego `docker compose up --build -d`.
 3. Preparar la base con los comandos del README ("Base local por primera vez"): migraciones, `configurar_roles_locales` (la API y el worker se conectan como `iondu_app` e `iondu_worker`, como en producción) y `cargar_datos_demo` con `DEMO_PASSWORD` (cafetería con un mes de ventas y usuarios demo con contraseña).
 4. Entrar con `admin@demo.iondu.ec` (Administrador) u `operador@demo.iondu.ec` (Operativo) y la contraseña de `DEMO_PASSWORD`. Para crear otro usuario o cambiar una contraseña: `docker compose exec api python -m scripts.crear_usuario --email <correo> --nombre "Nombre" [--empresa 1] [--rol Operativo]` (pide la contraseña sin mostrarla).
 5. Abrir http://localhost:8080 y recorrer: venta con cliente nuevo y con consumidor final (baja el stock), emitir factura (sin `.p12` debe dar un error claro), entrada, salida y ajuste de inventario, gasto con y sin proveedor, dashboard con distintos períodos, y configuración de la empresa. Con el Operativo, Dashboard, Recomendaciones, Ajustes y Empresa deben responder 403.

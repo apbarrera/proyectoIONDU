@@ -23,13 +23,13 @@ export class SalesChart {
     return step * magnitude;
   });
 
-  ticks = computed(() => [1, 0.75, 0.5, 0.25, 0].map((fraction) => this.niceMax() * fraction));
+  ticks = computed(() => [1, 0.5, 0].map((fraction) => this.niceMax() * fraction));
 
   /** Con muchos días se muestra una etiqueta de cada N para que no se encimen. */
   private labelEvery = computed(() => Math.max(1, Math.ceil(this.series().length / MAX_LABELS)));
 
   barHeight(point: DailyPoint): number {
-    return Math.max(2, (point.income / this.niceMax()) * 100);
+    return point.income > 0 ? Math.max(2, (point.income / this.niceMax()) * 100) : 0;
   }
 
   showLabel(index: number): boolean {

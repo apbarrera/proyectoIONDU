@@ -1,6 +1,6 @@
 # IONDU · Guía de despliegue con Docker
 
-> Tutorial completo, paso a paso, con Coolify y Supabase y cómo cambiar la IA, el correo y el almacenamiento: [`manuales/MANUAL_DESPLIEGUE.md`](../entregables/MANUAL_DESPLIEGUE.md). Esta guía queda como referencia de las variables y las copias de seguridad.
+> Tutorial completo, paso a paso, con Coolify y Supabase y cómo cambiar la IA, el correo y el almacenamiento: [`entregables/MANUAL_DESPLIEGUE.md`](../entregables/MANUAL_DESPLIEGUE.md). Esta guía queda como referencia de las variables y las copias de seguridad.
 
 Para quien administra el servidor (el cliente). La idea es simple: **el sistema completo se levanta con un solo comando** en cualquier servidor con Docker, o desde Coolify si lo usan.
 

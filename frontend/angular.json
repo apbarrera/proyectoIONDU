@@ -30,7 +30,11 @@
                 "input": "public"
               }
             ],
-            "styles": ["@fontsource-variable/geist/index.css", "src/styles.scss"]
+            "styles": [
+              "@fontsource-variable/raleway/index.css",
+              "@fontsource-variable/jost/index.css",
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {

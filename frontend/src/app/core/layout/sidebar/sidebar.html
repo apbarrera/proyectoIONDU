@@ -6,8 +6,8 @@
 >
   <div class="sidebar__brand">
     <a class="sidebar__home" [routerLink]="homeLink()" aria-label="IONDU, ir al inicio" (click)="onLinkClick()">
-      <app-logo class="sidebar__logo" [size]="34" />
-      <span class="sidebar__brand-name">IONDU</span>
+      <app-logo class="sidebar__logo sidebar__logo--full" variant="full" [size]="26" />
+      <app-logo class="sidebar__logo sidebar__logo--mark" [size]="34" />
     </a>
     <button
       type="button"

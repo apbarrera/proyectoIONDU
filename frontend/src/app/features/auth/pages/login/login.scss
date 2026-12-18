@@ -1,22 +1,18 @@
-﻿.login {
+@use '../../../../../styles/auth-brand' as brand;
+
+.login {
+  @include brand.brand-backdrop;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background:
-    radial-gradient(circle at top left, rgba(124, 58, 237, 0.14), transparent 45%),
-    radial-gradient(circle at bottom right, rgba(106, 63, 217, 0.14), transparent 45%),
-    var(--color-bg);
 }
 
 .login__card {
+  @include brand.brand-glass-card;
   width: 100%;
-  max-width: 400px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  max-width: 420px;
   padding: var(--space-6);
 }
 
@@ -26,19 +22,25 @@
 }
 
 .login__logo {
-  margin: 0 auto var(--space-3);
+  margin: 0 auto var(--space-4);
 }
 
+// El logotipo ya dice "IONDU": el título queda solo para lectores de pantalla.
 .login__product {
-  font-size: 1.375rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .login__tagline {
   margin-top: var(--space-1);
   color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
 }
 
 .login__error {

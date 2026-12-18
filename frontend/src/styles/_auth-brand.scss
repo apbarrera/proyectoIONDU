@@ -1,0 +1,79 @@
+// Aspecto de marca para las pantallas de acceso (inicio de sesión, recuperar contraseña, elegir empresa...):
+// degradado marino con resplandores amatista (recursos del manual) y tarjeta de vidrio.
+
+// Fondo de la pantalla. El contenedor debe poder recortar los resplandores.
+@mixin brand-backdrop {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--gradient-brand);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--glow-amatista);
+    filter: blur(46px);
+    pointer-events: none;
+  }
+
+  // Resplandor grande abajo a la izquierda y uno más suave arriba a la derecha.
+  &::before {
+    width: min(70vw, 760px);
+    height: min(46vw, 520px);
+    left: -14vw;
+    bottom: -22vh;
+    opacity: 0.85;
+    transform: rotate(-18deg);
+  }
+
+  &::after {
+    width: min(42vw, 460px);
+    height: min(30vw, 320px);
+    right: -8vw;
+    top: -14vh;
+    opacity: 0.45;
+    transform: rotate(24deg);
+  }
+}
+
+// Tarjeta de vidrio sobre el fondo oscuro. Dentro de ella los tokens pasan a sus versiones para fondo
+// oscuro, así los campos, enlaces y botones se ven bien sin tocar cada componente.
+@mixin brand-glass-card {
+  --color-text-primary: #e9ecf2;
+  --color-text-secondary: #c9cfea;
+  --color-text-muted: #a9b2dd;
+  --color-border: rgba(233, 236, 242, 0.22);
+  --color-border-strong: rgba(233, 236, 242, 0.4);
+  --color-surface: rgba(233, 236, 242, 0.07);
+  --color-surface-sunken: rgba(233, 236, 242, 0.12);
+  --color-primary: #6b93ff;
+  --color-primary-hover: #8aa9ff;
+  --color-primary-soft: rgba(125, 116, 181, 0.3);
+  --color-on-primary: #0d123d;
+  --color-danger: #ff9a9a;
+  --color-danger-bg: rgba(248, 113, 113, 0.16);
+  --color-success: #4ade80;
+  --color-success-bg: rgba(74, 222, 128, 0.14);
+  --color-warning: #fbbf24;
+  --color-warning-bg: rgba(251, 191, 36, 0.14);
+  --color-info: #d6c9f3;
+  --color-info-bg: rgba(125, 116, 181, 0.28);
+  --focus-ring: 0 0 0 3px rgba(138, 169, 255, 0.55);
+
+  color: var(--color-text-primary);
+  background: rgba(13, 18, 61, 0.55);
+  border: 1px solid rgba(233, 236, 242, 0.2);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 24px 60px rgba(2, 4, 26, 0.55);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+}

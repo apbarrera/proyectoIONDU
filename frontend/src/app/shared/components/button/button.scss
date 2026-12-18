@@ -4,8 +4,9 @@
   justify-content: center;
   gap: var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  font-weight: 600;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -44,6 +45,7 @@
     color: var(--color-on-primary);
     &:hover:not(:disabled) {
       background: var(--color-primary-hover);
+      box-shadow: 0 6px 16px rgba(13, 71, 241, 0.28);
     }
   }
 

@@ -1,49 +1,68 @@
-// Tokens de marca IONDU: blanco, negro y UN solo acento morado.
-// Los neutros llevan un matiz violeta muy leve para que todo viva en la misma familia.
+// Tokens de marca IONDU (Brand lab challenge, noviembre 2026).
+// Paleta: Luminoso Cobalto, Suave Amatista, Apagado Cobalto, Vivo Índigo y Oscuro Índigo.
+// El acento de la interfaz es Vivo Índigo; Suave Amatista y Apagado Cobalto dan los toques secundarios.
 :root {
-  --brand-purple: #6a3fd9;
-  --brand-purple-light: #9b7bf0;
+  // Paleta de marca (valores del manual; no usar directamente en componentes: usar los tokens semánticos).
+  --brand-luminoso-cobalto: #e9ecf2;
+  --brand-suave-amatista: #dcd1e8;
+  --brand-apagado-cobalto: #7d74b5;
+  --brand-vivo-indigo: #0d47f1;
+  --brand-oscuro-indigo: #0d123d;
 
   // Tokens semánticos: tema claro (predeterminado)
-  --color-bg: #f7f6fa;
+  --color-bg: var(--brand-luminoso-cobalto);
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-surface-sunken: #f1eff6;
-  --color-border: #e6e3ee;
-  --color-border-strong: #d4cfe2;
-  --color-text-primary: #16131f;
-  --color-text-secondary: #4a465a;
-  --color-text-muted: #6a6580;
+  --color-surface-sunken: #f1f3f9;
+  --color-border: #d6dbe8;
+  --color-border-strong: #b6bed4;
+  --color-text-primary: var(--brand-oscuro-indigo);
+  --color-text-secondary: #3b4270;
+  --color-text-muted: #5a6190;
 
-  --color-primary: var(--brand-purple);
-  --color-primary-hover: #5a32c0;
-  --color-primary-soft: #efe9fd;
+  --color-primary: var(--brand-vivo-indigo);
+  --color-primary-hover: #0a38bf;
+  --color-primary-soft: #e5ddf0;
   --color-on-primary: #ffffff;
-  // Alias histórico: hay un solo acento, así que "accent" es el mismo morado.
+  // Alias histórico: hay un solo acento, así que "accent" es el mismo azul.
   --color-accent: var(--color-primary);
   --color-accent-hover: var(--color-primary-hover);
+  // Segundo tono de la marca, solo para detalles (etiquetas, realces).
+  --color-secondary: var(--brand-apagado-cobalto);
 
-  --color-success: #15803d;
-  --color-success-bg: #dcfce7;
-  --color-warning: #b45309;
-  --color-warning-bg: #fef3c7;
-  --color-danger: #b91c1c;
-  --color-danger-bg: #fee2e2;
+  --color-success: #0f7a3e;
+  --color-success-bg: #ddf5e6;
+  --color-warning: #8f4200;
+  --color-warning-bg: #fdefd3;
+  --color-danger: #b42318;
+  --color-danger-bg: #fde4e1;
   --color-on-danger: #ffffff;
-  --color-info: #0369a1;
-  --color-info-bg: #e0f2fe;
-  --color-neutral-bg: #ebe8f2;
+  --color-info: #4b4390;
+  --color-info-bg: #e5ddf0;
+  --color-neutral-bg: #e4e8f1;
 
-  --focus-ring: 0 0 0 3px rgba(106, 63, 217, 0.32);
+  --focus-ring: 0 0 0 3px rgba(13, 71, 241, 0.35);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  // La marca es muy redondeada: tarjetas amplias, botones y etiquetas en píldora.
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
 
-  // Sombras teñidas del mismo matiz que el fondo, con una sola fuente de luz.
-  --shadow-sm: 0 1px 2px rgba(40, 26, 80, 0.06);
-  --shadow-md: 0 4px 14px rgba(40, 26, 80, 0.08);
-  --shadow-lg: 0 14px 36px rgba(40, 26, 80, 0.16);
+  // Sombras teñidas del azul marino, con una sola fuente de luz.
+  --shadow-sm: 0 1px 2px rgba(13, 18, 61, 0.06);
+  --shadow-md: 0 6px 18px rgba(13, 18, 61, 0.09);
+  --shadow-lg: 0 18px 44px rgba(13, 18, 61, 0.2);
+
+  // Recursos gráficos de la marca: degradado marino y resplandor amatista.
+  --gradient-brand: linear-gradient(135deg, #02041a 0%, #0d123d 42%, #1f3f8a 100%);
+  --glow-amatista: radial-gradient(
+    closest-side,
+    rgba(220, 209, 232, 0.95),
+    rgba(155, 125, 245, 0.55) 55%,
+    transparent 100%
+  );
 
   --space-1: 4px;
   --space-2: 8px;
@@ -60,27 +79,31 @@
   --sidebar-width-collapsed: 72px;
   --header-height: 64px;
 
-  --font-sans:
-    'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  // Raleway Medium para el texto. Los títulos usan la tipografía de marca (Ornitons Serial) si está
+  // instalada y, si no, Jost, una geométrica libre muy parecida.
+  --font-sans: 'Raleway Variable', 'Raleway', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display:
+    'Ornitons Serial', 'Jost Variable', 'Jost', 'Raleway Variable', system-ui, sans-serif;
 
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --color-bg: #0f0d16;
-  --color-surface: #17141f;
-  --color-surface-raised: #1e1a29;
-  --color-surface-sunken: #12101a;
-  --color-border: #2c2740;
-  --color-border-strong: #3a3454;
-  --color-text-primary: #f3f1f8;
-  --color-text-secondary: #c7c2d8;
-  --color-text-muted: #8f89a8;
+  --color-bg: #080b26;
+  --color-surface: #0d123d;
+  --color-surface-raised: #141b52;
+  --color-surface-sunken: #0a0e31;
+  --color-border: #222a66;
+  --color-border-strong: #333d85;
+  --color-text-primary: #e9ecf2;
+  --color-text-secondary: #bcc3e3;
+  --color-text-muted: #8e97c4;
 
-  --color-primary: var(--brand-purple-light);
-  --color-primary-hover: #b196f5;
-  --color-primary-soft: rgba(155, 123, 240, 0.16);
-  --color-on-primary: #14101f;
+  --color-primary: #6b93ff;
+  --color-primary-hover: #8aa9ff;
+  --color-primary-soft: rgba(125, 116, 181, 0.28);
+  --color-on-primary: #0d123d;
+  --color-secondary: #b7a6e6;
 
   --color-success: #4ade80;
   --color-success-bg: rgba(74, 222, 128, 0.14);
@@ -89,15 +112,15 @@
   --color-danger: #f87171;
   --color-danger-bg: rgba(248, 113, 113, 0.14);
   --color-on-danger: #2a0b0b;
-  --color-info: #38bdf8;
-  --color-info-bg: rgba(56, 189, 248, 0.14);
-  --color-neutral-bg: #2c2740;
+  --color-info: #b7a6e6;
+  --color-info-bg: rgba(125, 116, 181, 0.26);
+  --color-neutral-bg: #222a66;
 
-  --focus-ring: 0 0 0 3px rgba(155, 123, 240, 0.4);
+  --focus-ring: 0 0 0 3px rgba(107, 147, 255, 0.45);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.6);
 
   color-scheme: dark;
 }

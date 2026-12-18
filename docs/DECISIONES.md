@@ -420,6 +420,9 @@
 - Registrar o editar un gasto exige **sesión de usuario** (`gasto.id_usuario` es obligatorio). El monto debe ser
   mayor a 0. El IVA incluido en el total se guarda en `gasto.iva`
   (`ivaAmount` en la API).
+- **ID en el historial (18/12/2026):** la tabla y el detalle muestran el `id` interno del gasto. Es global entre
+  empresas (en la de prueba empieza en 12), a diferencia del folio de las ventas (`venta.numero_venta`, correlativo
+  por empresa). Si se quiere numeración propia por empresa, falta un campo nuevo y una migración.
 
 ### 2.27 Inventario: tipos de movimiento y stock resultante
 - **Decisión (20/11/2026):** `movimiento_inventario.cantidad` siempre es positiva (restricción de la base); el
@@ -664,7 +667,9 @@
 
 ### 4.2 Menú lateral
 - Retráctil a una columna de íconos, **redimensionable** (arrastrando el borde o con el teclado, 220–360 px),
-  con **varios grupos abiertos a la vez** y recordando su estado.
+  con **un solo grupo abierto a la vez** (el de la página actual; al abrir otro se cierra el anterior, para que el
+  menú no crezca sin fin) y recordando su estado.
+- En Gastos la opción se llama **Historial de gastos** (no solo "Historial") para distinguirla de otros historiales.
 - En cada grupo, la **primera opción es la pantalla a la que redirige** el título.
 - En móvil es un cajón; cerrado es inerte (no recibe foco) y Escape lo cierra.
 
@@ -673,6 +678,10 @@
 - Los componentes responden al **ancho real disponible** (container queries), no al de la ventana, porque el menú
   cambia el espacio.
 - Los datos de ejemplo son **relativos a la fecha actual** y determinísticos, así el dashboard nunca sale vacío.
+- Gráfico de ingresos: el eje usa 3 marcas con cifras limpias (1, 2, 5 o 10 × una potencia de 10: por ejemplo $0, $25
+  y $50) y los días sin ventas **no dibujan barra**, para no aparentar ventas pequeñas.
+- "Productos de mayor rotación" y "Gastos por categoría" llevan una barra de proporción bajo cada fila (decorativa,
+  `aria-hidden`): ingresos sobre el producto que más facturó, y gasto sobre el total de gastos.
 
 ### 4.4 Transición entre páginas
 - **Decisión:** la página anterior **desaparece al instante** y la nueva se desvanece con un leve ascenso (260 ms)
@@ -689,6 +698,35 @@
 - Etiquetas vinculadas a sus campos (`FormField`), modales con foco atrapado y devuelto, orden correcto de encabezados,
   contraste suficiente en ambos temas y objetivos táctiles de al menos 24 px.
 - Estado actual: 100 en las 19 pantallas auditadas en escritorio, y en las principales en móvil.
+
+### 4.7 Animaciones (18/12/2026)
+- **Solo CSS** salvo las cifras; no se agregó ninguna librería. Curva `cubic-bezier(0.22, 1, 0.36, 1)` (salida
+  exponencial) y retrasos escalonados con la variable `--i` (posición del elemento).
+- **Dashboard:** las barras crecen desde la base una tras otra, las líneas guía se dibujan y los ejes aparecen con
+  fundido; al cambiar de período las barras se estiran o encogen hasta su nueva altura. Las tarjetas entran con un
+  leve ascenso. Las cifras de los indicadores **cuentan** hasta su valor con `animatedNumber`
+  (`shared/utils/animated-number.ts`), que parte del valor que ya mostraba.
+- **Chat de IA:** el panel flotante se abre creciendo desde el botón (esquina inferior derecha), el ícono del botón
+  gira, y cada mensaje entra con un ascenso (los del usuario, desde la derecha). La página `/ai` entra con fundido y
+  ascenso. **No se anima el cierre** del panel: la forma estándar de Angular subía el bundle inicial por encima del
+  presupuesto de 500 kB.
+- **Reducir movimiento:** la regla global de `_base.scss` anula las animaciones CSS y `animatedNumber` muestra el
+  valor final sin contar.
+- **Bundle inicial:** 499.3 kB sin comprimir (131.9 kB comprimido) frente a un presupuesto de 500 kB en
+  `angular.json`; queda casi sin margen. El logo vectorizado es de lo más pesado del arranque.
+
+### 4.8 Revisión de usabilidad (crítica de diseño, 18/12/2026)
+Puntaje 28/40 en las heurísticas de Nielsen (sin probar tema oscuro ni flujos de error). Cambios hechos:
+- El **botón flotante de IA ya no tapa contenido**: toda página deja 72 px libres abajo (antes solo en móvil) y
+  tapaba el Total en Nueva venta.
+- **Nueva venta:** la barra fija con el total y **Cobrar** aparece en todos los anchos (antes solo ≤1024 px) y deja
+  libre el lugar del botón de IA.
+- **Controles táctiles** más altos: pestañas de período (36 px), filtros de productos (34 px) y enlaces "Ver todas…".
+- **Acentos sin borde lateral grueso:** tarjeta de IA de Recomendaciones y avisos (toasts) usan borde fino y tinte
+  suave; los avisos conservan su ícono, así el color no es lo único que los distingue.
+- Los 401 de `/api/auth/refresh` que aparecen en consola al abrir el login son esperados (comprobación de sesión).
+- **Pendiente (decidir con la usuaria):** que el usuario operativo aterrice en Nueva venta en vez del Dashboard; ayuda
+  contextual en Configuración y Facturas recibidas; atajos de teclado.
 
 ## 5. Proceso de trabajo
 

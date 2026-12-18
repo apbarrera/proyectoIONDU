@@ -91,8 +91,11 @@
 - **Tipografía:** Raleway (texto), incluida en la app (no se descarga de Google). Los títulos usan Jost mientras no se instale Ornitons Serial, la fuente de marca (ver `DECISIONES.md` 4.1).
 - **Íconos:** Phosphor. Se reemplazaron los 89 emojis. Se generan con `npm run icons`.
 - **Logo:** el nuevo del manual de marca (isotipo y logotipo), vectorizado a SVG a partir de sus PNG; si el diseño entrega los SVG originales conviene sustituirlos (`shared/components/logo/logo-mark.const.ts`). Íconos de la PWA y favicon regenerados.
-- **Menú lateral:** retráctil a columna de íconos, redimensionable (arrastrando el borde o con el teclado), con varias secciones abiertas a la vez, recordando su estado. Cada sección muestra primero la pantalla a la que redirige.
-- **Dashboard:** rejilla alineada, tarjetas de igual altura, gráfico de ingresos con ejes y datos de ejemplo relativos a la fecha actual.
+- **Menú lateral:** retráctil a columna de íconos, redimensionable (arrastrando el borde o con el teclado), con una sola sección abierta a la vez (la de la página actual), recordando su estado. Cada sección muestra primero la pantalla a la que redirige.
+- **Dashboard:** rejilla alineada, tarjetas de igual altura, gráfico de ingresos con ejes y datos de ejemplo relativos a la fecha actual. **Animado** (barras que crecen, cifras que cuentan, tarjetas que entran) y con barras de proporción en las listas de productos y gastos (`DECISIONES.md` 4.7).
+- **Agente IA:** el panel flotante y la página `/ai` se abren con animación y los mensajes entran con ascenso.
+- **Gastos:** el menú dice "Historial de gastos" y la tabla muestra el ID de cada gasto.
+- **Revisión de usabilidad (18/12/2026):** 28/40 en las heurísticas de Nielsen; el botón de IA ya no tapa contenido, Nueva venta tiene barra de cobro fija, controles táctiles más altos y gráfico sin barras en $0 (`DECISIONES.md` 4.8).
 - **Transición entre páginas:** la anterior desaparece al instante y la nueva se desvanece sobre un lienzo vacío.
 - **Ventas y facturación unidas:** un solo módulo. Cada venta nueva lleva el interruptor "Emitir factura electrónica" **activado por defecto**; el historial muestra el estado de la factura (Autorizada, En proceso, Rechazada o Sin factura) con filtros, y el detalle permite emitir o reintentar (corrigiendo la cédula o el RUC). Las rutas antiguas `/billing/*` redirigen a Ventas.
 - **Accesibilidad:** auditadas con Lighthouse 19 pantallas en escritorio, en tema claro y oscuro, y las principales en móvil: **100 en todas**. Incluye etiquetas vinculadas a sus campos, contraste, orden de encabezados, modales con foco atrapado y filas de tabla operables con teclado.
@@ -100,7 +103,7 @@
 - **Productos:** se crean uno a uno (basta nombre y precio) y el código se genera solo. Se quitaron recetas, producción y la carga desde documento (ver `DECISIONES.md` 3.1.1).
 - **Ventanas flotantes:** ya no se cierran si el clic empieza dentro y termina afuera.
 - **Cierre de sesión:** limpia `localStorage`, `sessionStorage` y la caché del service worker (regla de `CLAUDE.md`).
-- 215 pruebas del frontend.
+- 237 pruebas del frontend.
 
 ### Frontend: conexión con la API
 
@@ -180,6 +183,10 @@ Todos los módulos usan `HttpClient` contra `/api/...`; no quedan datos de ejemp
 **Resuelto el 10/12/2026:** el número de venta es correlativo por empresa (`venta.numero_venta`, migración `c7d9e1f3a246`, lo asigna un disparador). En una base ya creada hay que correr `alembic upgrade head`: las ventas anteriores se renumeran desde 1 en cada empresa. El registro de auditoría conserva el número antiguo.
 
 La revisión requisito por requisito está en [`AUDITORIA_REQUISITOS.md`](AUDITORIA_REQUISITOS.md).
+
+3. Folio de gastos por empresa (hoy el ID es el interno y se comparte entre empresas), usuario operativo aterrizando en Nueva venta, ayuda contextual en Configuración y Facturas recibidas y atajos de teclado (ver `DECISIONES.md` 4.8).
+4. Marca: instalar la fuente Ornitons Serial (hoy Jost) y sustituir el logo vectorizado por los SVG originales cuando el diseño los entregue.
+5. El bundle inicial está en 499.3 kB de 500 kB de presupuesto: el próximo cambio al arranque exige optimizar o subir el límite.
 
 ### C. Pruebas pendientes
 1. Instalar la PWA en el celular y comprobar el service worker y la limpieza de caché al cerrar sesión.

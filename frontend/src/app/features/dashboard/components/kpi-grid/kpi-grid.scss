@@ -42,3 +42,21 @@
     }
   }
 }
+
+// Las tarjetas entran con un leve ascenso, una tras otra.
+.kpi-grid > * {
+  animation: kpi-rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @for $n from 2 through 5 {
+    &:nth-child(#{$n}) {
+      animation-delay: #{($n - 1) * 70}ms;
+    }
+  }
+}
+
+@keyframes kpi-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

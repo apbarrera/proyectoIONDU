@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DashboardService } from '../../services/dashboard.service';
 import { DashboardSummary, EMPTY_DASHBOARD_SUMMARY } from '../../models/dashboard-summary.model';
@@ -23,6 +23,15 @@ export class DashboardPage {
   range = signal<DateRange>(resolveDateRange('esteMes'));
   summary = signal<DashboardSummary>(EMPTY_DASHBOARD_SUMMARY);
   loading = signal(true);
+
+  /** Base de las barras de proporción: el total de gastos y el producto que más facturó. */
+  expensesTotal = computed(() => this.summary().expensesByCategory.reduce((sum, c) => sum + c.total, 0));
+  topRevenue = computed(() => Math.max(0, ...this.summary().topProducts.map((p) => p.revenue)));
+
+  /** Porcentaje (0 a 100) de `value` sobre `whole`, con un mínimo visible para valores pequeños. */
+  percent(value: number, whole: number): number {
+    return whole > 0 ? Math.max(3, Math.min(100, (value / whole) * 100)) : 0;
+  }
 
   constructor() {
     this.load();

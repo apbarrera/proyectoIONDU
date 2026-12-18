@@ -23,6 +23,7 @@
     justify-content: flex-end;
     height: 0;
     white-space: nowrap;
+    animation: chart-fade-in 0.5s ease both;
   }
 }
 
@@ -41,9 +42,31 @@
 .sales-chart__line {
   height: 1px;
   background: var(--color-border);
+  transform-origin: left;
+  animation: chart-line-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   &:last-child {
     background: var(--color-border-strong);
+  }
+
+  // Las líneas guía se dibujan de arriba abajo.
+  @for $n from 2 through 5 {
+    &:nth-child(#{$n}) {
+      animation-delay: #{($n - 1) * 60}ms;
+    }
+  }
+}
+
+@keyframes chart-line-in {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+
+@keyframes chart-fade-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -72,16 +95,34 @@
 .sales-chart__bar {
   width: 70%;
   max-width: 28px;
-  background: var(--color-primary);
+  background: linear-gradient(
+    180deg,
+    var(--color-primary),
+    color-mix(in srgb, var(--color-primary) 60%, var(--brand-apagado-cobalto))
+  );
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  opacity: 0.85;
+  opacity: 0.88;
+  transform-origin: bottom;
+  // Cada barra crece desde la base, una tras otra (--i es su posición). Al cambiar de período,
+  // las barras que se conservan se estiran o encogen hasta su nueva altura.
+  animation: chart-bar-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(150ms + min(var(--i, 0) * 35ms, 900ms));
   transition:
     opacity 0.15s ease,
-    height 0.2s ease;
+    filter 0.15s ease,
+    height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes chart-bar-grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
 }
 
 .sales-chart__col:hover .sales-chart__bar {
   opacity: 1;
+  filter: brightness(1.12);
 }
 
 .sales-chart__label {
@@ -109,12 +150,16 @@
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.12s ease;
+  transition:
+    opacity 0.15s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 1;
 }
 
+// El valor sube un poco al aparecer.
 .sales-chart__col:hover .sales-chart__value {
   opacity: 1;
+  transform: translate(-50%, -75%);
 }
 
 .sales-chart__empty {

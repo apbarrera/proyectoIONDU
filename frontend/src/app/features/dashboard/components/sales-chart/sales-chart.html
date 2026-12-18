@@ -17,7 +17,7 @@
     } @else {
       <div class="sales-chart__bars">
         @for (point of series(); track point.date; let i = $index) {
-          <div class="sales-chart__col">
+          <div class="sales-chart__col" [style.--i]="i">
             <span class="sales-chart__value">{{ money(point.income) }}</span>
             <div class="sales-chart__bar-track">
               <div class="sales-chart__bar" [style.height.%]="barHeight(point)"></div>

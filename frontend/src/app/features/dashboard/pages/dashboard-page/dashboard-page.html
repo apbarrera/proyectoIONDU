@@ -14,10 +14,13 @@
       <app-empty-state icon="inventory" title="Sin ventas en este período." />
     } @else {
       <ol class="dashboard-page__list dashboard-page__list--ranked">
-        @for (product of summary().topProducts; track product.productId) {
+        @for (product of summary().topProducts; track product.productId; let i = $index) {
           <li>
             <span class="dashboard-page__list-name">{{ product.name }}</span>
             <span class="dashboard-page__list-meta">{{ product.unitsSold }} und · ${{ product.revenue.toFixed(2) }}</span>
+            <span class="dashboard-page__share" aria-hidden="true" [style.--i]="i">
+              <span class="dashboard-page__share-fill" [style.width.%]="percent(product.revenue, topRevenue())"></span>
+            </span>
           </li>
         }
       </ol>
@@ -45,10 +48,13 @@
       <app-empty-state icon="inventory" title="Sin gastos en este período." />
     } @else {
       <ul class="dashboard-page__list">
-        @for (category of summary().expensesByCategory; track category.categoryId) {
+        @for (category of summary().expensesByCategory; track category.categoryId; let i = $index) {
           <li>
             <span class="dashboard-page__list-name">{{ category.name }}</span>
             <span class="dashboard-page__list-meta">${{ category.total.toFixed(2) }}</span>
+            <span class="dashboard-page__share" aria-hidden="true" [style.--i]="i">
+              <span class="dashboard-page__share-fill" [style.width.%]="percent(category.total, expensesTotal())"></span>
+            </span>
           </li>
         }
       </ul>

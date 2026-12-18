@@ -100,6 +100,12 @@ npm start
 
 ## Documentación
 
+**Manuales** (para quien recibe el sistema):
+- [`docs/manuales/MANUAL_USUARIO.md`](docs/manuales/MANUAL_USUARIO.md): cómo usar la app, por rol (Administrador y Usuario operativo).
+- [`docs/manuales/MANUAL_TECNICO.md`](docs/manuales/MANUAL_TECNICO.md): arquitectura, código, pruebas, cómo ampliarlo y operarlo.
+- [`docs/manuales/MANUAL_DESPLIEGUE.md`](docs/manuales/MANUAL_DESPLIEGUE.md): instalar en un VPS con Coolify y Supabase, y cambiar la IA, el correo, el almacenamiento y la base.
+
+**Documentos del proyecto:**
 - [`docs/ESTADO.md`](docs/ESTADO.md): qué está hecho, qué falta y los siguientes pasos (empieza aquí).
 - [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones tomadas y por qué (Docker, VPS con Coolify, Supabase, diseño…).
 - [`docs/REQUISITOS.md`](docs/REQUISITOS.md): requerimientos funcionales y no funcionales (corregidos).

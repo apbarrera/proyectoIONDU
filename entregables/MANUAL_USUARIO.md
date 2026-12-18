@@ -108,12 +108,14 @@ total, el método de pago, quién la registró y el **estado de la factura**:
 | **Anulada** | La venta se anuló. |
 
 Pulsa una fila para abrir el **detalle**. Ahí puedes, según el caso: **descargar el RIDE (PDF)** de la factura,
-**emitir** o **reintentar** la factura y, solo si eres **Administrador**, **anular** la venta (te pide el motivo) o
-**corregirla**. Usa los **filtros** de la parte
+**emitir** o **reintentar** la factura y, solo si eres **Administrador** y la venta no tiene factura autorizada,
+**anular** la venta (te pide el motivo) o **corregirla**. Usa los **filtros** de la parte
 superior para buscar por fecha, cliente o estado.
 
-> ⚠️ Anular o corregir una venta **devuelve el stock** y queda registrado en la auditoría. Si ya hay una factura
-> autorizada por el SRI, consulta con tu contador antes de anular.
+> ⚠️ Anular o corregir una venta **devuelve el stock** y queda registrado en la auditoría. **Solo se puede si la
+> venta no tiene factura, o si su factura fue rechazada.** Una venta con factura **autorizada o en proceso** ya no se
+> anula desde IONDU: ante el SRI eso se hace con una **nota de crédito**, que la aplicación todavía no emite.
+> Consúltalo con tu contador.
 
 ### 4.3 Clientes
 Menú **Ventas → Clientes**. Guarda los datos de quienes te compran con factura para no volver a escribirlos: tipo y

@@ -178,6 +178,7 @@ Todos los módulos usan `HttpClient` contra `/api/...`; no quedan datos de ejemp
 2. **Documento:** aplicar [`CORRECCIONES_PDF.md`](CORRECCIONES_PDF.md) al PDF del proyecto.
 
 ### B. Código pendiente
+0. **Notas de crédito:** una venta con factura autorizada o en proceso no se puede anular desde la app (`409 SALE_HAS_INVOICE`); ante el SRI se anula con una nota de crédito, que todavía no se emite.
 1. Si el cliente quiere ajustar las instrucciones del agente por empresa (RF-6.12): hoy el prompt base es fijo en `app/ia/agente.py` y la pantalla simulada se quitó.
 
 **Resuelto el 10/12/2026:** el número de venta es correlativo por empresa (`venta.numero_venta`, migración `c7d9e1f3a246`, lo asigna un disparador). En una base ya creada hay que correr `alembic upgrade head`: las ventas anteriores se renumeran desde 1 en cada empresa. El registro de auditoría conserva el número antiguo.

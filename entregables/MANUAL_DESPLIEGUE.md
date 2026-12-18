@@ -5,7 +5,7 @@ Para quien instala y administra IONDU en su propio servidor (VPS con **Coolify**
 
 Durante el desarrollo todo corrió en local: la base en un contenedor, la IA con Ollama, el correo en Mailpit, los
 PDF en un almacenamiento de prueba y el SRI simulado. **Este manual explica cómo reemplazar cada uno** por el
-servicio real. Para el detalle de cada variable, ver también [`../DESPLIEGUE.md`](../DESPLIEGUE.md).
+servicio real. Para el detalle de cada variable, ver también [`docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md).
 
 > **Aviso honesto:** el despliegue contra Supabase no se ha probado de punta a punta; las migraciones y los roles se
 > verificaron con PostgreSQL 17 local y en el CI. Los nombres de los botones de Supabase y Coolify cambian con el
@@ -223,7 +223,7 @@ Con el Administrador, en **Configuración → Empresa**:
 1. **Respalda la base** (paso 11).
 2. En Coolify pulsa **Redeploy** (o activa el despliegue automático al subir a `main`).
 3. En la terminal de `api`: `alembic upgrade head`.
-4. Revisa [`.env.example`](../../.env.example) por si hay variables nuevas y cárgalas.
+4. Revisa [`.env.example`](../.env.example) por si hay variables nuevas y cárgalas.
 5. Comprueba `/api/health` y entra a la app.
 
 ## Paso 11. Copias de seguridad
@@ -242,7 +242,7 @@ No dependas solo de Supabase: sus respaldos automáticos dependen del plan (revi
 - El volcado **no incluye** los PDF del almacenamiento, las variables de entorno ni los roles. Respalda aparte las
   variables (especialmente `MASTER_ENCRYPTION_KEY`) y, si importan, los PDF del bucket.
 - **Restaurar de verdad:** solo sobre un proyecto de base **nuevo y vacío**, nunca encima del actual. Los pasos
-  exactos están en [`../DESPLIEGUE.md`](../DESPLIEGUE.md), sección "Copias de seguridad".
+  exactos están en [`docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md), sección "Copias de seguridad".
 
 ---
 

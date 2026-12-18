@@ -7,10 +7,10 @@ trabajar en él. Los detalles que ya tienen su propio documento se enlazan en ve
 |---|---|
 | Cómo instalarlo en un servidor, cambiar la IA, el correo o la base | [`MANUAL_DESPLIEGUE.md`](MANUAL_DESPLIEGUE.md) |
 | Cómo se usa cada pantalla | [`MANUAL_USUARIO.md`](MANUAL_USUARIO.md) |
-| Cada endpoint, con sus campos y errores | [`../API.md`](../API.md) |
-| Por qué se tomó cada decisión | [`../DECISIONES.md`](../DECISIONES.md) |
-| Tablas, columnas y permisos de la base | [`../MATRIZ_BASE_DATOS.md`](../MATRIZ_BASE_DATOS.md) y [`../SEGURIDAD_BD.md`](../SEGURIDAD_BD.md) |
-| Qué está hecho y qué falta | [`../ESTADO.md`](../ESTADO.md) |
+| Cada endpoint, con sus campos y errores | [`docs/API.md`](../docs/API.md) |
+| Por qué se tomó cada decisión | [`docs/DECISIONES.md`](../docs/DECISIONES.md) |
+| Tablas, columnas y permisos de la base | [`docs/MATRIZ_BASE_DATOS.md`](../docs/MATRIZ_BASE_DATOS.md) y [`docs/SEGURIDAD_BD.md`](../docs/SEGURIDAD_BD.md) |
+| Qué está hecho y qué falta | [`docs/ESTADO.md`](../docs/ESTADO.md) |
 
 ---
 
@@ -39,7 +39,7 @@ Navegador (PWA Angular)
 Los contenedores **no guardan estado**: los archivos van al almacenamiento S3 y los datos a PostgreSQL.
 
 ### Reglas que no se rompen
-(Vienen de [`CLAUDE.md`](../../CLAUDE.md) y de `DECISIONES.md` 2.9.)
+(Son los acuerdos del proyecto; ver también [`docs/DECISIONES.md`](../docs/DECISIONES.md) 2.9.)
 - Solo PostgreSQL (Supabase), nunca sintaxis de MySQL.
 - **Toda consulta filtra por `id_empresa`**, y además la base lo exige con RLS (ver 3.3).
 - Las peticiones del frontend usan rutas relativas `/api/...`, nunca URLs absolutas.
@@ -121,7 +121,7 @@ Ruta (api/)  →  Esquema (schemas/)  →  Servicio (services/)  →  Repositori
 5. `models/venta.py`, `detalle_venta.py`, `movimiento_inventario.py` son las tablas.
 
 Los errores de negocio son excepciones propias (`core/errors.py`: `NotFoundError`, `UnprocessableError`…) que
-`main.py` convierte en un formato único `{ code, message }` (ver [`API.md`](../API.md) sección 2).
+`main.py` convierte en un formato único `{ code, message }` (ver [`API.md`](../docs/API.md) sección 2).
 
 ### 3.2 Patrones de diseño usados
 
@@ -142,7 +142,7 @@ Hay **dos candados**, para que un error en uno no filtre datos:
 
 La API se conecta como `iondu_app` (sin privilegios de administrador, sujeto a RLS), el login como `iondu_auth`
 (el único que lee hashes de contraseñas) y el worker como `iondu_worker`. Detalle en
-[`SEGURIDAD_BD.md`](../SEGURIDAD_BD.md).
+[`SEGURIDAD_BD.md`](../docs/SEGURIDAD_BD.md).
 
 ### 3.4 Autenticación y roles
 
@@ -214,7 +214,7 @@ queda `unhealthy`.
 - **Listas paginadas:** `core/utils/paged-list.ts` encapsula página, filtros y carga.
 - **Estilos:** SCSS con variables CSS (`--color-*`, `--space-*`, `--radius-*`) definidas en
   `src/styles/_tokens.scss`, con tema claro y oscuro. **No hay colores sueltos en los componentes**: se usan los
-  tokens. La identidad (paleta, Raleway, Jost, logo) está en `DECISIONES.md` 4.1 y `PRODUCT.md`.
+  tokens. La identidad (paleta, Raleway, Jost, logo) está en `docs/DECISIONES.md` 4.1.
 - **Gráficos:** CSS puro, sin librería (`features/dashboard/components/sales-chart`).
 - **Animaciones:** CSS con la curva `cubic-bezier(0.22, 1, 0.36, 1)`; las cifras que cuentan usan
   `shared/utils/animated-number.ts`. Respetan "reducir movimiento" (`DECISIONES.md` 4.7).
@@ -306,7 +306,7 @@ Cada acción nueva exige su prueba en `tests/test_agente_ia*.py`.
 | Contraseña de un usuario | — | El propio usuario en Preferencias, o `scripts.crear_usuario` repetido para la misma persona. |
 
 ### 7.4 Copias de seguridad
-Ver "Copias de seguridad" en [`../DESPLIEGUE.md`](../DESPLIEGUE.md) y el paso 11 del manual de despliegue: volcado
+Ver "Copias de seguridad" en [`docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md) y el paso 11 del manual de despliegue: volcado
 diario con `scripts/respaldar_base.sh`, copia fuera del servidor y prueba mensual de restauración. El volcado **no**
 incluye los PDF del almacenamiento ni las variables de entorno; hay que respaldarlos aparte.
 

@@ -12,6 +12,30 @@
   cursor: pointer;
   box-shadow: var(--shadow-lg);
   z-index: 900; // por debajo de los diálogos, para no tapar sus botones
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  // El ícono gira al pasar de "abrir" a "cerrar".
+  app-icon {
+    display: inline-flex;
+    animation: ai-toggle-icon 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes ai-toggle-icon {
+  from {
+    transform: rotate(-90deg) scale(0.6);
+    opacity: 0;
+  }
 }
 
 .floating-ai-panel__panel {
@@ -28,6 +52,31 @@
   flex-direction: column;
   overflow: hidden;
   z-index: 900; // por debajo de los diálogos, para no tapar sus botones
+  // Se abre desde el botón: crece desde su esquina inferior derecha.
+  transform-origin: bottom right;
+  animation: ai-panel-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ai-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+// Cada mensaje (incluida la bienvenida) entra con un leve ascenso; los del usuario, desde la derecha.
+@keyframes ai-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes ai-message-in-user {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
 }
 
 .floating-ai-panel__header {
@@ -62,10 +111,18 @@
 
 .floating-ai-panel__row {
   display: flex;
+  animation: ai-message-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  // La bienvenida espera a que el panel termine de abrirse.
+  animation-delay: 0.12s;
+
+  & ~ & {
+    animation-delay: 0s;
+  }
 }
 
 .floating-ai-panel__row--user {
   justify-content: flex-end;
+  animation-name: ai-message-in-user;
 }
 
 .floating-ai-panel__bubble {

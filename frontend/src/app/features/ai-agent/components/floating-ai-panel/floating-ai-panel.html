@@ -1,4 +1,10 @@
-<button type="button" class="floating-ai-panel__toggle" (click)="toggle()" aria-label="Abrir Agente IA">
+<button
+  type="button"
+  class="floating-ai-panel__toggle"
+  [class.floating-ai-panel__toggle--open]="open()"
+  (click)="toggle()"
+  aria-label="Abrir Agente IA"
+>
   <app-icon [name]="open() ? 'close' : 'ai'" [size]="24" />
 </button>
 

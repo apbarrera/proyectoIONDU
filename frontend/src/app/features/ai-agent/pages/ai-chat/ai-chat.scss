@@ -7,6 +7,28 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  animation: ai-chat-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ai-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+}
+
+@keyframes ai-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes ai-message-in-user {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
 }
 
 .ai-chat__messages {
@@ -20,10 +42,17 @@
 
 .ai-chat__row {
   display: flex;
+  // La bienvenida aparece cuando el chat ya terminó de abrirse; los mensajes nuevos, al instante.
+  animation: ai-message-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+
+  & ~ & {
+    animation-delay: 0s;
+  }
 }
 
 .ai-chat__row--user {
   justify-content: flex-end;
+  animation-name: ai-message-in-user;
 }
 
 .ai-chat__bubble {

@@ -32,8 +32,10 @@ Dos diferenciales, ambos centrales: (1) un agente de IA que propone registros pe
 - Terminología: Administrador, Usuario operativo, venta, gasto, factura autorizada / en proceso / rechazada / sin factura.
 
 ## Brand Commitments
-- Nombre IONDU. Acento morado único sobre blanco y negro, tema claro y oscuro (sigue al sistema).
-- Tipografía Geist incluida en la app; íconos Phosphor; logo vectorizado (pendiente de sustituir por el SVG original del diseño).
+- Nombre IONDU. Eslogan: "Conecta tu operación para el control financiero." Manual de marca "Brand lab challenge" (noviembre 2026).
+- Paleta: Luminoso Cobalto `#E9ECF2`, Suave Amatista `#DCD1E8`, Apagado Cobalto `#7D74B5`, Vivo Índigo `#0D47F1` (acento) y Oscuro Índigo `#0D123D`. Tema claro y oscuro (sigue al sistema). Degradado marino y resplandor amatista como recursos gráficos.
+- Tipografía: Raleway Medium (texto, incluida en la app) y Ornitons Serial para títulos (hoy sustituida por Jost hasta contar con los archivos de la fuente); íconos Phosphor; logo del manual vectorizado (pendiente de sustituir por los SVG originales). No cambiar sus colores, ni usar sombras, 3D, opacidad ni pasteles sobre el logo.
+- Personalidad: aliado inteligente y confiable; tono cercano, técnico y directo.
 - Voz en español de Ecuador: clara, directa y sin jerga contable.
 
 ## Evidence on Hand

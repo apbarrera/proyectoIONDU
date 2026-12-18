@@ -87,10 +87,10 @@
 - `database/schema.sql` es el esquema original (sin corregir); queda como referencia histórica.
 
 ### Frontend (rediseño completo de la base)
-- **Colores:** morado como único acento, sobre blanco y negro, en tema claro y oscuro. Por defecto sigue al sistema, con botón de tema en la cabecera.
-- **Tipografía:** Geist, incluida en la app (no se descarga de Google).
+- **Colores:** paleta del manual de marca (Vivo Índigo como acento, Oscuro Índigo, Luminoso Cobalto, Suave Amatista y Apagado Cobalto), en tema claro y oscuro. Por defecto sigue al sistema, con botón de tema en la cabecera. Barra lateral azul marino y pantallas de acceso con el degradado de marca.
+- **Tipografía:** Raleway (texto), incluida en la app (no se descarga de Google). Los títulos usan Jost mientras no se instale Ornitons Serial, la fuente de marca (ver `DECISIONES.md` 4.1).
 - **Íconos:** Phosphor. Se reemplazaron los 89 emojis. Se generan con `npm run icons`.
-- **Logo:** vectorizado a SVG; cambia solo entre tema claro y oscuro. Se hizo a partir de un PNG, así que si el diseño entrega el SVG original conviene sustituirlo (`shared/components/logo/logo-mark.const.ts`).
+- **Logo:** el nuevo del manual de marca (isotipo y logotipo), vectorizado a SVG a partir de sus PNG; si el diseño entrega los SVG originales conviene sustituirlos (`shared/components/logo/logo-mark.const.ts`). Íconos de la PWA y favicon regenerados.
 - **Menú lateral:** retráctil a columna de íconos, redimensionable (arrastrando el borde o con el teclado), con varias secciones abiertas a la vez, recordando su estado. Cada sección muestra primero la pantalla a la que redirige.
 - **Dashboard:** rejilla alineada, tarjetas de igual altura, gráfico de ingresos con ejes y datos de ejemplo relativos a la fecha actual.
 - **Transición entre páginas:** la anterior desaparece al instante y la nueva se desvanece sobre un lienzo vacío.

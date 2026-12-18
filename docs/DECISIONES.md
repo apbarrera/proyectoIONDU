@@ -627,17 +627,36 @@
 ## 4. Diseño y frontend
 
 ### 4.1 Identidad visual
-- **Colores:** blanco, negro y **un solo acento morado**. Sin degradados azul-morado (el skill de diseño los marca
-  como el cliché de las interfaces generadas). Los neutros llevan un matiz violeta leve; las sombras son del mismo matiz.
+- **Colores (manual de marca "Brand lab challenge", nov. 2026):** cinco colores: Luminoso Cobalto `#E9ECF2` (fondo),
+  Suave Amatista `#DCD1E8` (realces suaves), Apagado Cobalto `#7D74B5` (detalles), **Vivo Índigo `#0D47F1` (acento de
+  la interfaz)** y Oscuro Índigo `#0D123D` (texto y barra lateral). Reemplaza al diseño anterior de un solo acento
+  morado, y **deja sin efecto** la decisión de evitar degradados azul-marino: el manual los usa como recurso central
+  (degradado marino y resplandor amatista), así que aparecen en la barra lateral y en las pantallas de acceso. El tema
+  oscuro usa un azul más claro (`#6B93FF`) para el texto y los botones, porque Vivo Índigo no alcanza contraste sobre
+  fondo marino. Todos los pares de color se verificaron contra WCAG AA. Las sombras son del azul marino.
+- **Forma:** radios más amplios (tarjetas 20 px, campos 12 px) y botones, etiquetas y avatares en píldora, como en los
+  mockups del manual.
 - **Tokens** en `frontend/src/styles/_tokens.scss`; todo el color sale de ahí. Cada color de texto sobre fondo
   de marca tiene su par (`--color-on-primary`, `--color-on-danger`) para cumplir el contraste.
-- **Fuente: Geist** (variable), incluida con la app vía npm, no desde Google: la PWA funciona sin conexión y no se
-  envían datos a terceros. Cifras tabulares para que los montos se alineen.
+- **Fuentes:** el manual pide **Raleway Medium** (texto) y **Ornitons Serial** (títulos). Raleway va incluida con la
+  app vía npm (`@fontsource-variable/raleway`), no desde Google: la PWA funciona sin conexión y no se envían datos a
+  terceros. Ornitons Serial no es una fuente libre ni la tenemos: los títulos usan **Jost** (geométrica libre muy
+  parecida) y el token `--font-display` ya la prefiere, así que al instalar los archivos de Ornitons Serial basta
+  con declarar su `@font-face`. Raleway usa por defecto cifras "de texto" que suben y bajan; se fuerzan cifras
+  alineadas (`lining-nums tabular-nums`) para que los montos queden en columna.
 - **Íconos: Phosphor**, generados como un registro propio (`npm run icons`) para no cargar la librería completa
   ni depender de una versión de Angular. Reemplazan a los 89 emojis. Se descartó Lucide (sin compatibilidad
   declarada con Angular 22) y se evitó el uso exclusivo de las librerías más genéricas.
-- **Logo:** vectorizado a SVG con `currentColor` para que cambie solo entre tema claro y oscuro. Se hizo a partir de
-  un PNG borroso; **conviene sustituirlo por el SVG original** del diseño (`shared/components/logo/logo-mark.const.ts`).
+- **Logo (nuevo, del manual de marca):** el isotipo es un anillo con corte diagonal y el logotipo es la palabra
+  IONDU cuya "O" es ese isotipo. Se vectorizaron los PNG del manual (el manual no trae SVG): un trazo para las letras,
+  que usa `currentColor` y cambia entre tema claro y oscuro, y otro para la "O", que siempre va en Vivo Índigo porque el
+  manual prohíbe cambiar sus colores (`shared/components/logo/logo-mark.const.ts`). Los SVG sueltos para correos o
+  documentos están en `frontend/public/branding/`, y los íconos de la PWA y el favicon se regeneraron con el isotipo en
+  blanco sobre Vivo Índigo. **Conviene sustituirlos por los SVG originales** si el equipo de diseño los entrega.
+- **Barra lateral siempre marino:** como en el moodboard del manual, tanto en tema claro como en oscuro; dentro de ella
+  los tokens de texto y de acento pasan a sus versiones para fondo oscuro (ver `sidebar.scss`).
+- **Pantallas de acceso:** fondo con el degradado de marca y tarjeta de vidrio (`styles/_auth-brand.scss`), con el
+  eslogan del manual: "Conecta tu operación para el control financiero".
 
 ### 4.1.1 Ventanas flotantes (modal)
 - Solo se cierran con un clic que **empieza y termina** sobre el fondo. Si se presiona dentro del cuadro y se suelta

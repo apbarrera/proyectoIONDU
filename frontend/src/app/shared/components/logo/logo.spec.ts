@@ -10,11 +10,31 @@ describe('Logo', () => {
     fixture.detectChanges();
   });
 
-  it('dibuja el isotipo con el color heredado del texto', () => {
+  it('dibuja por defecto el isotipo, en el azul de la marca', () => {
     const host: HTMLElement = fixture.nativeElement;
-    const svg = host.querySelector('svg');
-    expect(svg?.getAttribute('fill')).toBe('currentColor');
-    expect(host.querySelector('path')?.getAttribute('d')).toMatch(/^M /);
+    const paths = host.querySelectorAll('path');
+    expect(paths).toHaveLength(1);
+    expect(paths[0].classList.contains('logo__accent')).toBe(true);
+    expect(paths[0].getAttribute('d')).toMatch(/^M/);
+  });
+
+  it('dibuja el logotipo completo con letras y "O" por separado', () => {
+    fixture.componentRef.setInput('variant', 'full');
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('.logo__ink')).not.toBeNull();
+    expect(host.querySelector('.logo__accent')).not.toBeNull();
+  });
+
+  it('el logotipo completo es más ancho que alto y el isotipo es cuadrado', () => {
+    fixture.componentRef.setInput('size', 40);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.style.getPropertyValue('--logo-width')).toBe('40px');
+
+    fixture.componentRef.setInput('variant', 'full');
+    fixture.detectChanges();
+    expect(parseFloat(host.style.getPropertyValue('--logo-width'))).toBeGreaterThan(40 * 4);
   });
 
   it('se expone como imagen con el nombre de la marca', () => {

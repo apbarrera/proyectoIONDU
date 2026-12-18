@@ -1,3 +1,10 @@
-<svg [attr.viewBox]="viewBox" fill="currentColor" focusable="false" aria-hidden="true">
-  <path fill-rule="evenodd" [attr.d]="path" />
-</svg>
+@if (variant() === 'full') {
+  <svg [attr.viewBox]="fullViewBox" focusable="false" aria-hidden="true">
+    <path class="logo__ink" [attr.d]="inkPath" />
+    <path class="logo__accent" [attr.d]="accentPath" />
+  </svg>
+} @else {
+  <svg [attr.viewBox]="markViewBox" focusable="false" aria-hidden="true">
+    <path class="logo__accent" [attr.d]="markPath" />
+  </svg>
+}

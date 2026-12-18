@@ -6,6 +6,15 @@
 }
 
 svg {
-  width: var(--logo-size, 32px);
-  height: var(--logo-size, 32px);
+  width: var(--logo-width, 32px);
+  height: var(--logo-height, 32px);
+}
+
+.logo__ink {
+  fill: currentColor;
+}
+
+// La "O" y el isotipo conservan el azul de la marca en cualquier tema (el manual prohíbe cambiarlo).
+.logo__accent {
+  fill: var(--brand-vivo-indigo);
 }

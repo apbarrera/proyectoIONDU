@@ -8,6 +8,8 @@ leerlo en GitHub o en el editor) y en **PDF** (carpeta [`pdf/`](pdf/)) para impr
 | [Manual de usuario](MANUAL_USUARIO.md) | Administrador y Usuario operativo | Cómo usar cada pantalla: ventas y facturas, gastos, inventario, Agente IA, dashboard y configuración | [PDF](pdf/MANUAL_USUARIO.pdf) |
 | [Manual de despliegue](MANUAL_DESPLIEGUE.md) | Quien administra el servidor | Instalar en un VPS con Coolify y Supabase, cambiar la IA, el correo, el almacenamiento y la base, checklist de entrega | [PDF](pdf/MANUAL_DESPLIEGUE.pdf) |
 | [Manual técnico](MANUAL_TECNICO.md) | Quien mantiene o amplía el código | Arquitectura, capas, seguridad, pruebas, cómo agregar módulos y operación del sistema | [PDF](pdf/MANUAL_TECNICO.pdf) |
+| [Video de demostración](IONDU_demo.mp4) | Cualquiera | Recorrido de 53 s: venta, factura (SRI simulado), gastos con IA, inventario y dashboard. Sin voz | — |
+
 
 **Por dónde empezar:** el Administrador, por el manual de usuario; quien instala el sistema, por el de despliegue
 (y su checklist de entrega); quien programa, por el técnico.

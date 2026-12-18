@@ -85,14 +85,14 @@ export class Sidebar {
   constructor() {
     this.#mobileMedia.addEventListener('change', (e) => this.isMobile.set(e.matches));
 
-    // Al navegar se abre el grupo de la ruta actual, sin cerrar los que ya estaban abiertos.
+    // Al navegar se abre el grupo de la ruta actual y se cierran los demás, para que el menú no crezca sin fin.
     effect(() => {
       const url = this.currentUrl();
       const group = this.visibleItems().find(
         (item) => item.children?.length && url.startsWith(this.sectionOf(item)),
       );
       if (group) {
-        this.openGroups.update((open) => (open.includes(group.link) ? open : [...open, group.link]));
+        this.openGroups.set([group.link]);
       }
     });
 
@@ -110,9 +110,7 @@ export class Sidebar {
   }
 
   toggleGroup(item: NavItem): void {
-    this.openGroups.update((open) =>
-      open.includes(item.link) ? open.filter((link) => link !== item.link) : [...open, item.link],
-    );
+    this.openGroups.update((open) => (open.includes(item.link) ? [] : [item.link]));
   }
 
   toggleCollapsed(): void {

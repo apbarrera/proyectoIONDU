@@ -72,18 +72,19 @@ describe('Sidebar', () => {
     expect(saved).toEqual({ collapsed: true, width: SIDEBAR_MAX, open: [] });
   });
 
-  it('permite dejar varios grupos abiertos a la vez y cerrarlos por separado', () => {
+  it('mantiene abierto un solo grupo: al abrir otro se cierra el anterior', () => {
     const facturacion = { link: '/billing' } as NavItem;
     const gastos = { link: '/expenses' } as NavItem;
 
     component.toggleGroup(facturacion);
-    component.toggleGroup(gastos);
     expect(component.isOpen(facturacion)).toBe(true);
-    expect(component.isOpen(gastos)).toBe(true);
 
-    component.toggleGroup(facturacion);
-    expect(component.isOpen(facturacion)).toBe(false);
+    component.toggleGroup(gastos);
     expect(component.isOpen(gastos)).toBe(true);
+    expect(component.isOpen(facturacion)).toBe(false);
+
+    component.toggleGroup(gastos);
+    expect(component.isOpen(gastos)).toBe(false);
   });
 
   it('en móvil el cajón cerrado es inerte: no recibe foco ni lo leen los lectores de pantalla', () => {

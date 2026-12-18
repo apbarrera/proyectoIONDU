@@ -46,7 +46,8 @@
 }
 
 .recommendations__card--ai {
-  border-left: 3px solid var(--color-primary);
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface));
 }
 
 .recommendations__list {

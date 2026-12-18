@@ -89,7 +89,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  margin-top: var(--space-3);
+  min-height: 32px;
+  margin-top: var(--space-2);
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-primary);

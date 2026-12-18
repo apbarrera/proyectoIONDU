@@ -93,44 +93,40 @@
   color: var(--color-text-muted);
 }
 
-// Total y cobro siempre a mano cuando el resumen queda debajo del carrito.
+// Total y cobro siempre a mano, sin tener que bajar hasta el resumen.
 .new-sale__bar {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 10;
+  margin-top: var(--space-4);
+  // A la derecha queda libre el espacio del botón flotante de IA.
+  padding: var(--space-3) calc(var(--space-4) + 72px) var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
-@media (max-width: 1024px) {
-  .new-sale__bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    position: sticky;
-    bottom: 0;
-    z-index: 10;
-    margin-top: var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+.new-sale__bar-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: 1.25rem;
   }
 
-  .new-sale__bar-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+  span {
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+  }
 
-    strong {
-      font-size: 1.25rem;
-    }
-
-    span {
-      font-size: 0.8125rem;
-      color: var(--color-text-muted);
-    }
-
-    .new-sale__bar-error {
-      color: var(--color-danger);
-    }
+  .new-sale__bar-error {
+    color: var(--color-danger);
   }
 }
 

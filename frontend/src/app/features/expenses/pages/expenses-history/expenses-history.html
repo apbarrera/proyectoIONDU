@@ -57,6 +57,7 @@
   @if (selected(); as expense) {
     <div class="expense-detail__header">
       <div>
+        <p class="expense-detail__meta">Gasto #{{ expense.id }}</p>
         <p class="expense-detail__amount">${{ expense.total.toFixed(2) }}</p>
         <p class="expense-detail__meta">
           {{ formatDate(expense.date) }} · {{ paymentLabels[expense.paymentMethod] }}

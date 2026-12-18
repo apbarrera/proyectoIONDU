@@ -36,7 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
     link: '/expenses',
     roles: BOTH,
     children: [
-      { label: 'Historial', link: '/expenses/history' },
+      { label: 'Historial de gastos', link: '/expenses/history' },
       { label: 'Registrar gasto', link: '/expenses/new' },
       { label: 'Facturas recibidas', link: '/expenses/email-drafts' },
       { label: 'Proveedores', link: '/expenses/suppliers' },

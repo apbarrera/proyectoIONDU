@@ -95,6 +95,7 @@ export class ExpensesHistory {
   }
 
   columns: DataTableColumn<Expense>[] = [
+    { key: 'id', header: 'ID', cell: (e) => String(e.id) },
     { key: 'date', header: 'Fecha', cell: (e) => this.formatDate(e.date), sortable: true },
     { key: 'providerName', header: 'Proveedor', cell: (e) => e.providerName || '—', sortable: true },
     { key: 'category', header: 'Categoría', cell: (e) => e.category },

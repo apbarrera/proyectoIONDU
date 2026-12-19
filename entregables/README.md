@@ -19,8 +19,6 @@ leerlo en GitHub o en el editor) y en **PDF** (carpeta [`pdf/`](pdf/)) para impr
 | Archivo | Qué es |
 |---|---|
 | [Proyecto Final Ing. Software I](Proyecto%20Final%20Ing.%20Software%20I.docx) | Documento del proyecto final |
-| [Taller de Riesgos](Taller%20de%20Riesgos.xlsx) | Análisis de riesgos |
-| [Taller de Puntos de Función](Taller%20de%20Puntos%20de%20Funci%C3%B3n.pdf) ([Word](Taller%20de%20Puntos%20de%20Funci%C3%B3n.docx)) | Estimación por puntos de función |
 | [Aprobaciones del cliente](APROBACIONES.md) | Enlace a los videos de aprobación de requerimientos y de prototipo y mockup |
 
 ## Documentación de referencia (en `docs/`)
